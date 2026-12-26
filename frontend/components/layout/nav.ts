@@ -8,6 +8,7 @@ import {
   Palette,
   Search,
   Settings,
+  Terminal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -65,6 +66,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: FileCode2,
         badge: "API",
         description: "Open exact addressable slices",
+      },
+      {
+        label: "API Playground",
+        href: "/playground",
+        icon: Terminal,
+        badge: "DX",
+        description: "Test FIND, INSPECT & OPEN in browser",
       },
     ],
   },

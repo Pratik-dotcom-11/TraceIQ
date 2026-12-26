@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   Table2,
+  Terminal,
   Zap,
 } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
@@ -155,6 +156,12 @@ export default function LandingPage() {
               <Button variant="secondary" size="lg">
                 <Search className="h-4 w-4" />
                 Try Live Search
+              </Button>
+            </Link>
+            <Link href="/playground">
+              <Button variant="outline" size="lg">
+                <Terminal className="h-4 w-4 text-[var(--accent)]" />
+                API Playground
               </Button>
             </Link>
           </div>
