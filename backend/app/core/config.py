@@ -58,10 +58,18 @@ class Settings(BaseSettings):
 
     # Google Gemini configuration
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-helium"
+    gemini_timeout_seconds: float = Field(default=20.0, gt=0.0, le=120.0)
+    gemini_max_retries: int = Field(default=2, ge=0, le=5)
+    gemini_retry_backoff_seconds: float = Field(default=0.5, ge=0.0, le=10.0)
+    gemini_max_input_chars: int = Field(default=12_000, ge=500, le=50_000)
 
     # Tavily Search API configuration
     tavily_api_key: SecretStr | None = None
+    tavily_base_url: str = "https://api.tavily.com"
+    tavily_timeout_seconds: float = Field(default=15.0, gt=0.0, le=120.0)
+    tavily_max_retries: int = Field(default=2, ge=0, le=5)
+    tavily_retry_backoff_seconds: float = Field(default=0.5, ge=0.0, le=10.0)
 
     # Runtime guards, timeouts & rate limiting
     request_timeout_seconds: float = Field(default=30.0, gt=0.0, le=300.0)
@@ -101,6 +109,15 @@ class Settings(BaseSettings):
         parsed = urlparse(cleaned)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("SUPABASE_URL must be a valid http:// or https:// URL.")
+        return cleaned
+
+    @field_validator("tavily_base_url")
+    @classmethod
+    def validate_tavily_base_url(cls, value: str) -> str:
+        cleaned = value.strip().rstrip("/")
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("TAVILY_BASE_URL must be a valid http:// or https:// URL.")
         return cleaned
 
     @model_validator(mode="after")

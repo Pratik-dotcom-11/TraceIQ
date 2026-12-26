@@ -16,7 +16,9 @@ from app.core.security import (
 )
 from app.core.supabase import SupabaseManager
 from app.repositories.health_repository import HealthRepository
+from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
+from app.services.tavily_service import TavilyService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -48,6 +50,27 @@ def get_health_service(
         health_repository=repository,
         started_at_monotonic=started_at,
     )
+
+
+def get_gemini_service(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> GeminiService:
+    """Return the managed GeminiService bound to the current app state."""
+    existing: GeminiService | None = getattr(request.app.state, "gemini_service", None)
+    return existing if existing is not None else GeminiService(settings=settings)
+
+
+def get_tavily_service(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> TavilyService:
+    """Return the managed TavilyService bound to the current app state."""
+    existing: TavilyService | None = getattr(request.app.state, "tavily_service", None)
+    if existing is not None:
+        return existing
+    http_client: httpx.AsyncClient | None = getattr(request.app.state, "http_client", None)
+    return TavilyService(settings=settings, http_client=http_client)
 
 
 def get_current_request_id(request: Request) -> str:

@@ -27,7 +27,9 @@ from app.middleware import (
 )
 from app.schemas.common import ErrorEnvelope
 from app.schemas.health import SimpleHealthResponse
+from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
+from app.services.tavily_service import TavilyService
 from app.utils.time import monotonic_seconds
 
 logger = logging.getLogger(__name__)
@@ -76,6 +78,11 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         application.state.started_at_monotonic = started_at
         application.state.http_client = http_client
         application.state.supabase_manager = supabase_manager
+        application.state.gemini_service = GeminiService(settings=settings)
+        application.state.tavily_service = TavilyService(
+            settings=settings,
+            http_client=http_client,
+        )
         application.state.rate_limiter = rate_limiter
 
         logger.info(

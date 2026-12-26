@@ -124,8 +124,88 @@ class ExternalServiceError(AppError):
         code: str = "UPSTREAM_ERROR",
         message: str = "An upstream service failed to respond.",
         status_code: int = 502,
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
-        super().__init__(code=code, message=message, status_code=status_code)
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=status_code,
+            details=details,
+            headers=headers,
+        )
+
+
+class ProviderNotConfiguredError(ConfigurationError):
+    """Raised when a required external provider API key is missing."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(
+            message=f"{provider.capitalize()} integration is not configured on this server."
+        )
+        self.code = f"{provider.upper()}_NOT_CONFIGURED"
+        self.details = {"provider": provider.lower()}
+
+
+class ProviderAuthError(ExternalServiceError):
+    """Raised when an upstream provider rejects credentials (401/403)."""
+
+    def __init__(self, provider: str, status_code: int = 401) -> None:
+        super().__init__(
+            code=f"{provider.upper()}_AUTH_ERROR",
+            message=f"{provider.capitalize()} rejected the configured API credentials.",
+            status_code=502,
+            details={"provider": provider.lower(), "upstream_status": status_code},
+        )
+
+
+class ProviderRateLimitError(ExternalServiceError):
+    """Raised when an upstream provider returns HTTP 429 after retries."""
+
+    def __init__(self, provider: str, retry_after: int | None = None) -> None:
+        headers = {"Retry-After": str(retry_after)} if retry_after is not None else None
+        details: dict[str, Any] = {"provider": provider.lower(), "upstream_status": 429}
+        if retry_after is not None:
+            details["retry_after_seconds"] = retry_after
+        super().__init__(
+            code=f"{provider.upper()}_RATE_LIMITED",
+            message=f"{provider.capitalize()} rate limit exceeded. Please retry shortly.",
+            status_code=429,
+            details=details,
+            headers=headers,
+        )
+
+
+class ProviderTimeoutError(ExternalServiceError):
+    """Raised when an upstream provider call times out after retries."""
+
+    def __init__(self, provider: str, timeout_seconds: float) -> None:
+        super().__init__(
+            code=f"{provider.upper()}_TIMEOUT",
+            message=f"{provider.capitalize()} request timed out after {timeout_seconds:.1f}s.",
+            status_code=504,
+            details={"provider": provider.lower(), "timeout_seconds": timeout_seconds},
+        )
+
+
+class ProviderResponseError(ExternalServiceError):
+    """Raised when an upstream provider returns invalid or unparseable output."""
+
+    def __init__(
+        self,
+        provider: str,
+        message: str | None = None,
+        upstream_status: int | None = None,
+    ) -> None:
+        details: dict[str, Any] = {"provider": provider.lower()}
+        if upstream_status is not None:
+            details["upstream_status"] = upstream_status
+        super().__init__(
+            code=f"{provider.upper()}_INVALID_RESPONSE",
+            message=message or f"{provider.capitalize()} returned an invalid response.",
+            status_code=502,
+            details=details,
+        )
 
 
 def get_request_id(request: Request) -> str:
