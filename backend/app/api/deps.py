@@ -17,10 +17,13 @@ from app.core.security import (
 )
 from app.core.supabase import SupabaseManager
 from app.repositories.health_repository import HealthRepository
+from app.repositories.inspect_repository import InspectRepository
 from app.repositories.search_repository import SearchRepository
 from app.services.find_service import FindService
 from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
+from app.services.http_fetcher import SafeHttpFetcher
+from app.services.inspect_service import InspectService
 from app.services.tavily_service import TavilyService
 
 
@@ -94,6 +97,42 @@ def get_find_service(
         tavily_service=tavily_service,
         search_repository=SearchRepository(supabase_manager),
         cache=cache,
+    )
+
+
+def get_http_fetcher(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> SafeHttpFetcher:
+    """Return an SSRF-safe HTTP fetcher using the managed httpx client."""
+    http_client: httpx.AsyncClient | None = getattr(request.app.state, "http_client", None)
+    return SafeHttpFetcher(settings=settings, http_client=http_client)
+
+
+def get_inspect_repository(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
+) -> InspectRepository:
+    """Construct an InspectRepository sharing the app-level snapshot cache."""
+    cache: AsyncTTLCache = getattr(
+        request.app.state,
+        "inspect_cache",
+        AsyncTTLCache(ttl_seconds=settings.cache_ttl_seconds),
+    )
+    return InspectRepository(supabase_manager=supabase_manager, cache=cache)
+
+
+def get_inspect_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    fetcher: Annotated[SafeHttpFetcher, Depends(get_http_fetcher)],
+    repository: Annotated[InspectRepository, Depends(get_inspect_repository)],
+) -> InspectService:
+    """Construct an InspectService wired to safe fetcher and snapshot repository."""
+    return InspectService(
+        settings=settings,
+        fetcher=fetcher,
+        repository=repository,
     )
 
 

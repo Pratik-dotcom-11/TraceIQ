@@ -105,9 +105,9 @@ async def test_openapi_docs_available(api_client: AsyncClient) -> None:
     assert "/health" in paths
     assert "/api/v1/health" in paths
     assert "/api/v1/status" in paths
-    # FIND is now implemented; INSPECT and OPEN must not be implemented yet.
+    # FIND and INSPECT are now implemented; OPEN must not be implemented yet.
     assert "/api/v1/find" in paths
-    assert "/api/v1/inspect" not in paths
+    assert "/api/v1/inspect" in paths
     assert "/api/v1/open" not in paths
 
 

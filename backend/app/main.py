@@ -48,6 +48,10 @@ _OPENAPI_TAGS = [
         "name": "Find",
         "description": "Discover and transparently rank relevant, trustworthy web sources.",
     },
+    {
+        "name": "Inspect",
+        "description": "Analyze webpage structure and generate addressable content slices.",
+    },
 ]
 
 _DEFAULT_ERROR_RESPONSES = {
@@ -66,6 +70,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         window_seconds=60.0,
     )
     find_cache: AsyncTTLCache = AsyncTTLCache(ttl_seconds=settings.cache_ttl_seconds)
+    inspect_cache: AsyncTTLCache = AsyncTTLCache(ttl_seconds=settings.cache_ttl_seconds)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -90,6 +95,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             http_client=http_client,
         )
         application.state.find_cache = find_cache
+        application.state.inspect_cache = inspect_cache
         application.state.rate_limiter = rate_limiter
 
         logger.info(
@@ -124,6 +130,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.state.started_at_monotonic = monotonic_seconds()
     application.state.supabase_manager = SupabaseManager(settings)
     application.state.find_cache = find_cache
+    application.state.inspect_cache = inspect_cache
     application.state.rate_limiter = rate_limiter
 
     # Middleware order: Starlette runs the last-added middleware outermost.
