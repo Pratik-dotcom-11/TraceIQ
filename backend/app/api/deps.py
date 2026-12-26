@@ -7,6 +7,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 
+from app.core.cache import AsyncTTLCache
 from app.core.config import Settings, get_settings
 from app.core.errors import AuthenticationError, AuthorizationError, get_request_id
 from app.core.security import (
@@ -16,6 +17,8 @@ from app.core.security import (
 )
 from app.core.supabase import SupabaseManager
 from app.repositories.health_repository import HealthRepository
+from app.repositories.search_repository import SearchRepository
+from app.services.find_service import FindService
 from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
 from app.services.tavily_service import TavilyService
@@ -71,6 +74,27 @@ def get_tavily_service(
         return existing
     http_client: httpx.AsyncClient | None = getattr(request.app.state, "http_client", None)
     return TavilyService(settings=settings, http_client=http_client)
+
+
+def get_find_service(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
+    gemini_service: Annotated[GeminiService, Depends(get_gemini_service)],
+    tavily_service: Annotated[TavilyService, Depends(get_tavily_service)],
+) -> FindService:
+    """Construct a FindService wired to managed services and cache."""
+    cache: AsyncTTLCache = getattr(
+        request.app.state,
+        "find_cache",
+        AsyncTTLCache(ttl_seconds=settings.cache_ttl_seconds),
+    )
+    return FindService(
+        gemini_service=gemini_service,
+        tavily_service=tavily_service,
+        search_repository=SearchRepository(supabase_manager),
+        cache=cache,
+    )
 
 
 def get_current_request_id(request: Request) -> str:

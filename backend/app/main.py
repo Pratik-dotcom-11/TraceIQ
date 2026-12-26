@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import get_current_request_id, get_health_service
 from app.api.v1.router import api_router
+from app.core.cache import AsyncTTLCache
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -43,6 +44,10 @@ _OPENAPI_TAGS = [
         "name": "Health & Status",
         "description": "Versioned health checks and secret-safe runtime diagnostics.",
     },
+    {
+        "name": "Find",
+        "description": "Discover and transparently rank relevant, trustworthy web sources.",
+    },
 ]
 
 _DEFAULT_ERROR_RESPONSES = {
@@ -60,6 +65,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         requests_per_window=settings.rate_limit_rpm,
         window_seconds=60.0,
     )
+    find_cache: AsyncTTLCache = AsyncTTLCache(ttl_seconds=settings.cache_ttl_seconds)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -83,6 +89,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             settings=settings,
             http_client=http_client,
         )
+        application.state.find_cache = find_cache
         application.state.rate_limiter = rate_limiter
 
         logger.info(
@@ -116,6 +123,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.state.settings = settings
     application.state.started_at_monotonic = monotonic_seconds()
     application.state.supabase_manager = SupabaseManager(settings)
+    application.state.find_cache = find_cache
     application.state.rate_limiter = rate_limiter
 
     # Middleware order: Starlette runs the last-added middleware outermost.
