@@ -1,0 +1,60 @@
+# Render Blueprint for TraceIQ FastAPI Backend
+# Supply secret values securely in the Render Dashboard — NEVER commit real keys.
+services:
+  - type: web
+    name: traceiq-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: TraceIQ API
+      - key: APP_ENV
+        value: production
+      - key: APP_VERSION
+        value: 0.1.0
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_JSON
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false # Set to exact Vercel URL, e.g. https://traceiq.vercel.app
+      - key: SUPABASE_URL
+        sync: false # https://dewauhogoixlfmasjrmf.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_JWT_AUDIENCE
+        value: authenticated
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-helium
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "30"
+      - key: FETCH_TIMEOUT_SECONDS
+        value: "10"
+      - key: FETCH_MAX_BYTES
+        value: "5242880"
+      - key: FETCH_MAX_CONCURRENCY
+        value: "8"
+      - key: MAX_REQUEST_BYTES
+        value: "1048576"
+      - key: CACHE_TTL_SECONDS
+        value: "3600"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_RPM
+        value: "60"
+      - key: MCP_AUTH_TOKEN
+        sync: false
