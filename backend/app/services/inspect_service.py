@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.core.config import Settings
 from app.repositories.inspect_repository import InspectRepository, SliceLookupResult
+from app.repositories.retrieval_log_repository import RetrievalLogRepository
 from app.schemas.inspect import (
     InspectRequest,
     InspectResponse,
@@ -62,16 +63,37 @@ class InspectService:
         settings: Settings,
         fetcher: SafeHttpFetcher,
         repository: InspectRepository,
+        retrieval_log_repository: RetrievalLogRepository | None = None,
     ) -> None:
         self._settings = settings
         self._fetcher = fetcher
         self._repo = repository
+        self._log_repo = retrieval_log_repository
+
+    async def _log_inspect(
+        self,
+        *,
+        user_id: str | None,
+        url: str,
+        duration_ms: float,
+    ) -> None:
+        if self._log_repo is None or not user_id:
+            return
+        await self._log_repo.log_event(
+            user_id=user_id,
+            operation="inspect",
+            url=url,
+            slice_id=None,
+            status="success",
+            execution_time_ms=duration_ms,
+        )
 
     async def inspect(
         self,
         request: InspectRequest,
         *,
         request_id: str,
+        user_id: str | None = None,
     ) -> InspectResponse:
         """Analyze a webpage and return structured slices without full page content."""
         started_at = monotonic_seconds()
@@ -81,6 +103,11 @@ class InspectService:
             cached = await self._repo.get_fresh_snapshot(canonical_url)
             if cached is not None:
                 duration_ms = elapsed_ms(started_at)
+                await self._log_inspect(
+                    user_id=user_id,
+                    url=cached.url,
+                    duration_ms=duration_ms,
+                )
                 logger.info(
                     "INSPECT cache hit",
                     extra={"slice_count": len(cached.slices), "duration_ms": duration_ms},
@@ -138,6 +165,11 @@ class InspectService:
         saved = await self._repo.save_snapshot(snapshot)
 
         duration_ms = elapsed_ms(started_at)
+        await self._log_inspect(
+            user_id=user_id,
+            url=saved.url,
+            duration_ms=duration_ms,
+        )
         logger.info(
             "INSPECT completed",
             extra={

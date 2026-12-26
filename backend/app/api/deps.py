@@ -16,6 +16,7 @@ from app.core.security import (
     verify_supabase_jwt,
 )
 from app.core.supabase import SupabaseManager
+from app.repositories.account_repository import AccountRepository
 from app.repositories.health_repository import HealthRepository
 from app.repositories.inspect_repository import InspectRepository
 from app.repositories.retrieval_log_repository import RetrievalLogRepository
@@ -43,6 +44,13 @@ def get_supabase_manager(request: Request) -> SupabaseManager:
 def get_http_client(request: Request) -> httpx.AsyncClient:
     """Return the shared async httpx client attached during app lifespan."""
     return request.app.state.http_client
+
+
+def get_account_repository(
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
+) -> AccountRepository:
+    """Construct an AccountRepository scoped to the managed Supabase client."""
+    return AccountRepository(supabase_manager)
 
 
 def get_health_service(
@@ -127,6 +135,7 @@ def get_inspect_repository(
 
 def get_inspect_service(
     settings: Annotated[Settings, Depends(get_app_settings)],
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
     fetcher: Annotated[SafeHttpFetcher, Depends(get_http_fetcher)],
     repository: Annotated[InspectRepository, Depends(get_inspect_repository)],
 ) -> InspectService:
@@ -135,6 +144,7 @@ def get_inspect_service(
         settings=settings,
         fetcher=fetcher,
         repository=repository,
+        retrieval_log_repository=RetrievalLogRepository(supabase_manager),
     )
 
 

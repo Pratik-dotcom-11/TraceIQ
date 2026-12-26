@@ -6,7 +6,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_current_request_id, get_inspect_service
+from app.api.deps import (
+    get_current_request_id,
+    get_inspect_service,
+    get_optional_principal,
+)
+from app.core.security import AuthenticatedPrincipal
 from app.schemas.inspect import InspectRequest, InspectResponse
 from app.services.inspect_service import InspectService
 
@@ -27,6 +32,8 @@ async def inspect_page(
     payload: InspectRequest,
     request_id: Annotated[str, Depends(get_current_request_id)],
     inspect_service: Annotated[InspectService, Depends(get_inspect_service)],
+    principal: Annotated[AuthenticatedPrincipal | None, Depends(get_optional_principal)],
 ) -> InspectResponse:
     """Execute progressive-disclosure stage 2: INSPECT."""
-    return await inspect_service.inspect(payload, request_id=request_id)
+    user_id = principal.user_id if principal is not None else None
+    return await inspect_service.inspect(payload, request_id=request_id, user_id=user_id)

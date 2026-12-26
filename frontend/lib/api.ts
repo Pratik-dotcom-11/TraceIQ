@@ -7,6 +7,9 @@ import type {
   InspectResponse,
   OpenRequest,
   OpenResponse,
+  ProfileResponse,
+  RetrievalHistoryListResponse,
+  SearchHistoryListResponse,
   StatusResponse,
 } from "@/types/api";
 
@@ -98,13 +101,20 @@ export function fetchBackendStatus(signal?: AbortSignal): Promise<StatusResponse
   return requestJson<StatusResponse>("/api/v1/status", { method: "GET", signal });
 }
 
+function authHeaders(accessToken?: string | null): HeadersInit | undefined {
+  if (!accessToken) return undefined;
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
 export function findSources(
   payload: FindRequest,
   signal?: AbortSignal,
+  accessToken?: string | null,
 ): Promise<FindResponse> {
   return requestJson<FindResponse>("/api/v1/find", {
     method: "POST",
     body: JSON.stringify(payload),
+    headers: authHeaders(accessToken),
     signal,
   });
 }
@@ -112,10 +122,12 @@ export function findSources(
 export function inspectPage(
   payload: InspectRequest,
   signal?: AbortSignal,
+  accessToken?: string | null,
 ): Promise<InspectResponse> {
   return requestJson<InspectResponse>("/api/v1/inspect", {
     method: "POST",
     body: JSON.stringify(payload),
+    headers: authHeaders(accessToken),
     signal,
   });
 }
@@ -123,10 +135,84 @@ export function inspectPage(
 export function openSlice(
   payload: OpenRequest,
   signal?: AbortSignal,
+  accessToken?: string | null,
 ): Promise<OpenResponse> {
   return requestJson<OpenResponse>("/api/v1/open", {
     method: "POST",
     body: JSON.stringify(payload),
+    headers: authHeaders(accessToken),
     signal,
   });
+}
+
+export function getMyProfile(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ProfileResponse> {
+  return requestJson<ProfileResponse>("/api/v1/me", {
+    method: "GET",
+    headers: authHeaders(accessToken),
+    signal,
+  });
+}
+
+export function updateMyProfile(
+  accessToken: string,
+  fullName: string | null,
+): Promise<ProfileResponse> {
+  return requestJson<ProfileResponse>("/api/v1/me", {
+    method: "PATCH",
+    body: JSON.stringify({ full_name: fullName }),
+    headers: authHeaders(accessToken),
+  });
+}
+
+export function listMySearches(
+  accessToken: string,
+  limit = 25,
+): Promise<SearchHistoryListResponse> {
+  return requestJson<SearchHistoryListResponse>(
+    `/api/v1/history/searches?limit=${encodeURIComponent(String(limit))}`,
+    {
+      method: "GET",
+      headers: authHeaders(accessToken),
+    },
+  );
+}
+
+export async function deleteMySearch(
+  accessToken: string,
+  searchId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/history/searches/${encodeURIComponent(searchId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Accept: "application/json",
+        ...authHeaders(accessToken),
+      },
+      cache: "no-store",
+    },
+  );
+  if (!response.ok && response.status !== 204) {
+    throw new ApiClientError({
+      code: `HTTP_${response.status}`,
+      status: response.status,
+      message: "Unable to delete search record.",
+    });
+  }
+}
+
+export function listMyRetrievals(
+  accessToken: string,
+  limit = 30,
+): Promise<RetrievalHistoryListResponse> {
+  return requestJson<RetrievalHistoryListResponse>(
+    `/api/v1/history/retrievals?limit=${encodeURIComponent(String(limit))}`,
+    {
+      method: "GET",
+      headers: authHeaders(accessToken),
+    },
+  );
 }

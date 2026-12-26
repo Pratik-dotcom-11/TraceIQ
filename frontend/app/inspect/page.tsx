@@ -14,6 +14,8 @@ import {
   Table2,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
   Badge,
@@ -49,6 +51,7 @@ function InspectPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { recordInspect } = useHistory();
+  const { accessToken } = useAuth();
 
   const initialUrl = searchParams.get("url") ?? "";
   const initialQuery = searchParams.get("query") ?? "";
@@ -75,11 +78,15 @@ function InspectPageInner() {
       setLoading(true);
       setError(null);
       try {
-        const response = await inspectPage({
-          url: cleanedUrl,
-          query: q.trim() || null,
-          force_refresh: refresh,
-        });
+        const response = await inspectPage(
+          {
+            url: cleanedUrl,
+            query: q.trim() || null,
+            force_refresh: refresh,
+          },
+          undefined,
+          accessToken,
+        );
         setData(response);
         recordInspect(response);
       } catch (err) {
@@ -99,7 +106,7 @@ function InspectPageInner() {
         setLoading(false);
       }
     },
-    [recordInspect, router],
+    [accessToken, recordInspect, router],
   );
 
   useEffect(() => {
@@ -445,8 +452,10 @@ function InspectPageInner() {
 
 export default function InspectPage() {
   return (
-    <Suspense fallback={<SkeletonCard />}>
-      <InspectPageInner />
-    </Suspense>
+    <ProtectedRoute>
+      <Suspense fallback={<SkeletonCard />}>
+        <InspectPageInner />
+      </Suspense>
+    </ProtectedRoute>
   );
 }

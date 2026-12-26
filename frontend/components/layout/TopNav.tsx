@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, LogIn, Menu, Search, User } from "lucide-react";
+import { Bell, LogIn, LogOut, Menu, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { findNavItem, NAV_GROUPS } from "@/components/layout/nav";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Badge, Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
 import type { BackendState } from "@/hooks/useBackendHealth";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { useToast } from "@/components/providers/ToastProvider";
 
 interface TopNavProps {
   onOpenMobile: () => void;
@@ -18,11 +17,10 @@ interface TopNavProps {
 export function TopNav({ onOpenMobile, backend }: TopNavProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { toast } = useToast();
+  const { configured: supabaseReady, user, profile, signOut } = useAuth();
   const current = findNavItem(pathname);
   const [commandOpen, setCommandOpen] = useState(false);
   const [filter, setFilter] = useState("");
-  const supabaseReady = isSupabaseConfigured();
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -177,34 +175,45 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
             className="w-56"
           >
             <div className="border-b border-[var(--border-subtle)] px-2.5 py-2">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                {supabaseReady ? "Supabase Auth Ready" : "Local Developer"}
+              <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                {user
+                  ? profile?.full_name || user.email || "Authenticated User"
+                  : supabaseReady
+                    ? "Not signed in"
+                    : "Local Developer"}
               </p>
               <p className="truncate font-mono text-[10px] text-[var(--text-muted)]">
-                {supabaseReady ? "Sign in to sync history" : "Auth env pending"}
+                {user
+                  ? user.email
+                  : supabaseReady
+                    ? "Sign in to sync history"
+                    : "Auth env pending"}
               </p>
             </div>
             <div className="pt-1">
               <DropdownItem onClick={() => router.push("/settings")}>
-                Workspace Settings
+                Account Settings
               </DropdownItem>
-              <DropdownItem onClick={() => router.push("/design-system")}>
-                Design System
+              <DropdownItem onClick={() => router.push("/history")}>
+                My History
               </DropdownItem>
-              <DropdownItem
-                onClick={() =>
-                  toast({
-                    variant: "info",
-                    title: "Authentication flow next phase",
-                    description: supabaseReady
-                      ? "Supabase client is configured and ready for the login page."
-                      : "Add NEXT_PUBLIC_SUPABASE_URL & ANON_KEY in frontend/.env.local to enable Auth.",
-                  })
-                }
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign in status
-              </DropdownItem>
+              {user ? (
+                <DropdownItem
+                  destructive
+                  onClick={async () => {
+                    await signOut();
+                    router.push("/login");
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </DropdownItem>
+              ) : (
+                <DropdownItem onClick={() => router.push("/login")}>
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign in
+                </DropdownItem>
+              )}
             </div>
           </Dropdown>
         </div>

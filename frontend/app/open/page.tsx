@@ -24,6 +24,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
@@ -153,6 +155,7 @@ function OpenPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { recordOpen } = useHistory();
+  const { accessToken } = useAuth();
   const { toast } = useToast();
 
   const initialUrl = searchParams.get("url") ?? "";
@@ -191,13 +194,17 @@ function OpenPageInner() {
       setLoading(true);
       setError(null);
       try {
-        const response = await openSlice({
-          url: cleanUrl,
-          slice_id: cleanSlice,
-          snapshot_id: snapId || null,
-          expected_content_hash: expectedHash || null,
-          verify_live: liveCheck,
-        });
+        const response = await openSlice(
+          {
+            url: cleanUrl,
+            slice_id: cleanSlice,
+            snapshot_id: snapId || null,
+            expected_content_hash: expectedHash || null,
+            verify_live: liveCheck,
+          },
+          undefined,
+          accessToken,
+        );
         setData(response);
         recordOpen(response);
       } catch (err) {
@@ -217,7 +224,7 @@ function OpenPageInner() {
         setLoading(false);
       }
     },
-    [recordOpen, router],
+    [accessToken, recordOpen, router],
   );
 
   useEffect(() => {
@@ -554,8 +561,10 @@ function OpenPageInner() {
 
 export default function OpenPage() {
   return (
-    <Suspense fallback={<SkeletonCard />}>
-      <OpenPageInner />
-    </Suspense>
+    <ProtectedRoute>
+      <Suspense fallback={<SkeletonCard />}>
+        <OpenPageInner />
+      </Suspense>
+    </ProtectedRoute>
   );
 }

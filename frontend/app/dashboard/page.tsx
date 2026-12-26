@@ -14,6 +14,8 @@ import {
   Server,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
   Badge,
@@ -48,8 +50,10 @@ export default function DashboardPage() {
   const router = useRouter();
   const backend = useBackendHealth();
   const history = useHistory();
+  const { user, profile } = useAuth();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<FindRole>("research_agent");
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || null;
 
   function handleSearchSubmit(event: FormEvent) {
     event.preventDefault();
@@ -74,6 +78,7 @@ export default function DashboardPage() {
   const recentQueries = history.searches.slice(0, 5);
 
   return (
+    <ProtectedRoute>
     <div className="space-y-6">
       {/* Welcome & Status */}
       <section className="flex flex-wrap items-end justify-between gap-4">
@@ -82,7 +87,7 @@ export default function DashboardPage() {
             Workspace Hub
           </Badge>
           <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            Welcome to TraceIQ
+            {displayName ? `Welcome back, ${displayName}` : "Welcome to TraceIQ"}
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Start with a query, inspect any source URL, and open verified slices with full
@@ -353,5 +358,6 @@ export default function DashboardPage() {
         </div>
       </section>
     </div>
+    </ProtectedRoute>
   );
 }

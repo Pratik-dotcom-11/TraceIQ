@@ -267,3 +267,50 @@ export type OpenResponse =
   | SectionSliceResponse
   | TableSliceResponse
   | ChartSliceResponse;
+
+/* -------------------------------------------------------------------------- */
+/* Account & Owned History (/api/v1/me, /api/v1/history/*)                     */
+/* -------------------------------------------------------------------------- */
+export interface ProfileResponse {
+  id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SearchHistoryItem {
+  id: string;
+  query: string;
+  role: string;
+  freshness: string;
+  status: string;
+  execution_time_ms: number | null;
+  created_at: string;
+}
+
+export interface SearchHistoryListResponse {
+  items: SearchHistoryItem[];
+  total: number;
+  request_id: string;
+}
+
+export interface RetrievalHistoryItem {
+  id: string;
+  operation: string;
+  url: string | null;
+  slice_id: string | null;
+  status: string;
+  execution_time_ms: number | null;
+  created_at: string;
+  snapshot_valid: boolean;
+  snapshot_id: string | null;
+  content_hash: string | null;
+  snapshot_expires_at: string | null;
+}
+
+export interface RetrievalHistoryListResponse {
+  items: RetrievalHistoryItem[];
+  total: number;
+  request_id: string;
+}

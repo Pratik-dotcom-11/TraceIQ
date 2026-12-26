@@ -17,6 +17,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
   Badge,
@@ -209,6 +211,7 @@ function SearchPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { recordSearch } = useHistory();
+  const { accessToken } = useAuth();
 
   const initialQuery = searchParams.get("q") ?? "";
   const initialRole = (searchParams.get("role") as FindRole) || "research_agent";
@@ -246,14 +249,18 @@ function SearchPageInner() {
       setLoading(true);
       setError(null);
       try {
-        const response = await findSources({
-          query: trimmed,
-          role: r,
-          freshness: f,
-          page: pageNum,
-          page_size: 10,
-          max_results: 15,
-        });
+        const response = await findSources(
+          {
+            query: trimmed,
+            role: r,
+            freshness: f,
+            page: pageNum,
+            page_size: 10,
+            max_results: 15,
+          },
+          undefined,
+          accessToken,
+        );
         setData(response);
         recordSearch(response);
       } catch (err) {
@@ -273,7 +280,7 @@ function SearchPageInner() {
         setLoading(false);
       }
     },
-    [recordSearch, router],
+    [accessToken, recordSearch, router],
   );
 
   // Auto-run search when arriving with ?q=... from Dashboard/History.
@@ -476,8 +483,10 @@ function SearchPageInner() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<SkeletonCard />}>
-      <SearchPageInner />
-    </Suspense>
+    <ProtectedRoute>
+      <Suspense fallback={<SkeletonCard />}>
+        <SearchPageInner />
+      </Suspense>
+    </ProtectedRoute>
   );
 }

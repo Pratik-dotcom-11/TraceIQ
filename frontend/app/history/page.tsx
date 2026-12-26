@@ -7,18 +7,23 @@ import {
   FileCode2,
   History,
   Layers,
+  RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
   Badge,
   Button,
   EmptyState,
+  ErrorState,
   Input,
   Modal,
+  SkeletonTable,
   Table,
   TableBody,
   TableCell,
@@ -26,31 +31,75 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
+import {
+  ApiClientError,
+  deleteMySearch,
+  listMyRetrievals,
+  listMySearches,
+} from "@/lib/api";
 import { formatLatency, formatTimestamp } from "@/lib/utils";
+import type { RetrievalHistoryItem, SearchHistoryItem } from "@/types/api";
 
 export default function HistoryPage() {
-  const { searches, evidences, clearHistory } = useHistory();
+  const { user, accessToken } = useAuth();
+  const { searches: localSearches, evidences: localEvidences, clearHistory } = useHistory();
   const { toast } = useToast();
+
   const [tab, setTab] = useState<"all" | "searches" | "evidence">("all");
   const [filterText, setFilterText] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const term = filterText.trim().toLowerCase();
-  const filteredSearches = term
-    ? searches.filter(
-        (s) =>
-          s.query.toLowerCase().includes(term) || s.role.toLowerCase().includes(term),
-      )
-    : searches;
+  const [remoteSearches, setRemoteSearches] = useState<SearchHistoryItem[]>([]);
+  const [remoteRetrievals, setRemoteRetrievals] = useState<RetrievalHistoryItem[]>([]);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState<ApiClientError | null>(null);
 
-  const filteredEvidences = term
-    ? evidences.filter(
-        (e) =>
-          e.title.toLowerCase().includes(term) ||
-          e.url.toLowerCase().includes(term) ||
-          (e.sliceId ?? "").toLowerCase().includes(term),
-      )
-    : evidences;
+  const loadRemote = useCallback(async () => {
+    if (!accessToken) return;
+    setRemoteLoading(true);
+    setRemoteError(null);
+    try {
+      const [sResp, rResp] = await Promise.all([
+        listMySearches(accessToken, 50),
+        listMyRetrievals(accessToken, 50),
+      ]);
+      setRemoteSearches(sResp.items);
+      setRemoteRetrievals(rResp.items);
+    } catch (err) {
+      setRemoteError(
+        err instanceof ApiClientError
+          ? err
+          : new ApiClientError({
+              code: "HISTORY_ERROR",
+              status: 0,
+              message: err instanceof Error ? err.message : "Unable to load history.",
+            }),
+      );
+    } finally {
+      setRemoteLoading(false);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (user && accessToken) {
+      void loadRemote();
+    }
+  }, [user, accessToken, loadRemote]);
+
+  async function handleDeleteRemoteSearch(id: string) {
+    if (!accessToken) return;
+    try {
+      await deleteMySearch(accessToken, id);
+      setRemoteSearches((prev) => prev.filter((item) => item.id !== id));
+      toast({ variant: "success", title: "Search deleted" });
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Delete failed",
+        description: err instanceof Error ? err.message : "Could not delete search.",
+      });
+    }
+  }
 
   async function copyPayload(payload: unknown, label: string) {
     try {
@@ -61,268 +110,369 @@ export default function HistoryPage() {
     }
   }
 
+  const term = filterText.trim().toLowerCase();
+  const useRemote = Boolean(user && accessToken);
+
+  const searchesToRender = useRemote
+    ? remoteSearches.filter(
+        (s) =>
+          !term ||
+          s.query.toLowerCase().includes(term) ||
+          s.role.toLowerCase().includes(term),
+      )
+    : localSearches
+        .filter(
+          (s) =>
+            !term ||
+            s.query.toLowerCase().includes(term) ||
+            s.role.toLowerCase().includes(term),
+        )
+        .map((s) => ({
+          id: s.id,
+          query: s.query,
+          role: s.role,
+          freshness: s.freshness,
+          status: s.degradedMode ? "degraded" : "completed",
+          execution_time_ms: Math.round(s.executionTimeMs),
+          created_at: s.timestamp,
+        }));
+
+  const retrievalsToRender = useRemote
+    ? remoteRetrievals.filter(
+        (r) =>
+          !term ||
+          (r.url ?? "").toLowerCase().includes(term) ||
+          (r.slice_id ?? "").toLowerCase().includes(term),
+      )
+    : localEvidences
+        .filter(
+          (e) =>
+            !term ||
+            e.title.toLowerCase().includes(term) ||
+            e.url.toLowerCase().includes(term) ||
+            (e.sliceId ?? "").toLowerCase().includes(term),
+        )
+        .map((e) => ({
+          id: e.id,
+          operation: e.operation,
+          url: e.url,
+          slice_id: e.sliceId ?? null,
+          status: e.dataStatus ?? "success",
+          execution_time_ms: Math.round(e.executionTimeMs),
+          created_at: e.timestamp,
+          snapshot_valid: true,
+          snapshot_id: e.snapshotId,
+          content_hash: e.contentHash,
+          snapshot_expires_at: null,
+          localPayload: e.payload,
+        }));
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Badge variant="outline">Session Audit Log</Badge>
-          <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Search &amp; Evidence History
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Actual searches, inspections, and opened slices recorded during your browser
-            session (persisted locally; Supabase RLS tables ready for signed-in sync).
-          </p>
+    <ProtectedRoute>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Badge variant={useRemote ? "success" : "outline"} dot={useRemote}>
+              {useRemote ? "Synced with Supabase (RLS)" : "Local Session Log"}
+            </Badge>
+            <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              Search &amp; Evidence History
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {useRemote
+                ? "Showing only your verified account history. Valid snapshots can be reopened directly."
+                : "Sign in with Supabase Auth to sync private history across devices."}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {useRemote && (
+              <Button variant="secondary" size="sm" onClick={() => void loadRemote()} loading={remoteLoading}>
+                {!remoteLoading && <RefreshCw className="h-3.5 w-3.5" />}
+                Refresh
+              </Button>
+            )}
+            {!useRemote && (localSearches.length > 0 || localEvidences.length > 0) && (
+              <Button variant="danger" size="sm" onClick={() => setConfirmClear(true)}>
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear Local Log
+              </Button>
+            )}
+          </div>
         </div>
 
-        {(searches.length > 0 || evidences.length > 0) && (
-          <Button variant="danger" size="sm" onClick={() => setConfirmClear(true)}>
-            <Trash2 className="h-3.5 w-3.5" />
-            Clear History
-          </Button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            size="sm"
-            variant={tab === "all" ? "primary" : "outline"}
-            onClick={() => setTab("all")}
-          >
-            All ({searches.length + evidences.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === "searches" ? "primary" : "outline"}
-            onClick={() => setTab("searches")}
-          >
-            Searches ({searches.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === "evidence" ? "primary" : "outline"}
-            onClick={() => setTab("evidence")}
-          >
-            Retrieved Evidence ({evidences.length})
-          </Button>
-        </div>
-
-        <div className="w-full sm:w-72">
-          <Input
-            placeholder="Filter by query, URL, or slice_id..."
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            leftIcon={<Search className="h-3.5 w-3.5" />}
+        {remoteError && (
+          <ErrorState
+            title={`Failed to load account history (${remoteError.code})`}
+            message={remoteError.message}
+            requestId={remoteError.requestId}
+            onRetry={() => void loadRemote()}
           />
-        </div>
-      </div>
+        )}
 
-      {/* Previous Searches */}
-      {(tab === "all" || tab === "searches") && (
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <Search className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-            Previous Searches ({filteredSearches.length})
-          </h3>
-
-          {filteredSearches.length === 0 ? (
-            <EmptyState
-              icon={History}
-              title="No searches recorded"
-              description="Run a live query on the Search page to record it here."
-              action={
-                <Link href="/search">
-                  <Button variant="secondary" size="sm">
-                    Go to Search
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Query</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Results</TableHead>
-                  <TableHead>Latency</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSearches.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="max-w-xs truncate font-medium text-[var(--text-primary)]">
-                      {entry.query}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{entry.role}</Badge>
-                    </TableCell>
-                    <TableCell className="font-mono">{entry.resultCount}</TableCell>
-                    <TableCell className="font-mono">
-                      {formatLatency(entry.executionTimeMs)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-mono">
-                      {formatTimestamp(entry.timestamp)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Link
-                        href={`/search?${new URLSearchParams({
-                          q: entry.query,
-                          role: entry.role,
-                          freshness: entry.freshness,
-                        }).toString()}`}
-                      >
-                        <Button variant="ghost" size="sm">
-                          Re-run
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </section>
-      )}
-
-      {/* Retrieved Evidence & Inspections */}
-      {(tab === "all" || tab === "evidence") && (
-        <section className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <FileCode2 className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-            Retrieved Evidence &amp; Inspections ({filteredEvidences.length})
-          </h3>
-
-          {filteredEvidences.length === 0 ? (
-            <EmptyState
-              icon={Layers}
-              title="No evidence retrieved yet"
-              description="Inspect a URL or open a slice to save it here for quick replay."
-              action={
-                <Link href="/inspect">
-                  <Button variant="secondary" size="sm">
-                    Go to Inspect
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Operation</TableHead>
-                  <TableHead>Title / Slice</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Latency</TableHead>
-                  <TableHead>Time</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredEvidences.map((item) => {
-                  const targetHref =
-                    item.operation === "open" && item.sliceId
-                      ? `/open?${new URLSearchParams({
-                          url: item.url,
-                          slice_id: item.sliceId,
-                          snapshot_id: item.snapshotId,
-                          expected_content_hash: item.contentHash,
-                        }).toString()}`
-                      : `/inspect?url=${encodeURIComponent(item.url)}`;
-
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <Badge variant={item.operation === "open" ? "accent" : "outline"}>
-                          {item.operation}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-xs">
-                        <p className="truncate font-medium text-[var(--text-primary)]">
-                          {item.title}
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-[var(--text-muted)]">
-                          {item.sliceId ? `${item.sliceId} · ` : ""}
-                          {item.url}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={item.dataStatus === "unavailable" ? "warning" : "success"}>
-                          {item.dataStatus ?? "inspected"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-mono">
-                        {formatLatency(item.executionTimeMs)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap font-mono">
-                        {formatTimestamp(item.timestamp)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1">
-                          {item.payload && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                void copyPayload(
-                                  item.payload,
-                                  `${item.sliceId ?? "slice"} JSON copied`,
-                                )
-                              }
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          <Link href={targetHref}>
-                            <Button variant="ghost" size="sm">
-                              Open
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Button>
-                          </Link>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </section>
-      )}
-
-      <Modal
-        open={confirmClear}
-        onClose={() => setConfirmClear(false)}
-        title="Clear local session history?"
-        description="This removes recorded searches and retrieved evidence from your browser storage."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirmClear(false)}>
-              Cancel
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant={tab === "all" ? "primary" : "outline"}
+              onClick={() => setTab("all")}
+            >
+              All ({searchesToRender.length + retrievalsToRender.length})
             </Button>
             <Button
-              variant="danger"
-              onClick={() => {
-                clearHistory();
-                setConfirmClear(false);
-                toast({ variant: "info", title: "History cleared" });
-              }}
+              size="sm"
+              variant={tab === "searches" ? "primary" : "outline"}
+              onClick={() => setTab("searches")}
             >
-              Clear All
+              Searches ({searchesToRender.length})
             </Button>
+            <Button
+              size="sm"
+              variant={tab === "evidence" ? "primary" : "outline"}
+              onClick={() => setTab("evidence")}
+            >
+              Retrieved Sources ({retrievalsToRender.length})
+            </Button>
+          </div>
+
+          <div className="w-full sm:w-72">
+            <Input
+              placeholder="Filter by query, URL, or slice_id..."
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              leftIcon={<Search className="h-3.5 w-3.5" />}
+            />
+          </div>
+        </div>
+
+        {remoteLoading ? (
+          <SkeletonTable rows={4} />
+        ) : (
+          <>
+            {(tab === "all" || tab === "searches") && (
+              <section className="space-y-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <Search className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                  Previous Searches ({searchesToRender.length})
+                </h3>
+
+                {searchesToRender.length === 0 ? (
+                  <EmptyState
+                    icon={History}
+                    title="No searches recorded"
+                    description="Run a live query on the Search page to record it here."
+                    action={
+                      <Link href="/search">
+                        <Button variant="secondary" size="sm">
+                          Go to Search
+                        </Button>
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Query</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Latency</TableHead>
+                        <TableHead>Time</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {searchesToRender.map((entry) => (
+                        <TableRow key={entry.id}>
+                          <TableCell className="max-w-xs truncate font-medium text-[var(--text-primary)]">
+                            {entry.query}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{entry.role}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={entry.status === "completed" ? "success" : "warning"}>
+                              {entry.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono">
+                            {formatLatency(entry.execution_time_ms)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap font-mono">
+                            {formatTimestamp(entry.created_at)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <Link
+                                href={`/search?${new URLSearchParams({
+                                  q: entry.query,
+                                  role: entry.role === "researcher" ? "research_agent" : entry.role,
+                                  freshness: entry.freshness === "any" ? "all" : entry.freshness,
+                                }).toString()}`}
+                              >
+                                <Button variant="ghost" size="sm">
+                                  Re-run
+                                  <ArrowRight className="h-3.5 w-3.5" />
+                                </Button>
+                              </Link>
+                              {useRemote && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label="Delete search"
+                                  onClick={() => void handleDeleteRemoteSearch(entry.id)}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 text-[var(--danger)]" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </section>
+            )}
+
+            {(tab === "all" || tab === "evidence") && (
+              <section className="space-y-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <FileCode2 className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                  Inspected Sources &amp; Evidence ({retrievalsToRender.length})
+                </h3>
+
+                {retrievalsToRender.length === 0 ? (
+                  <EmptyState
+                    icon={Layers}
+                    title="No retrieved sources yet"
+                    description="Inspect a webpage or open a slice to save it here for instant replay."
+                    action={
+                      <Link href="/inspect">
+                        <Button variant="secondary" size="sm">
+                          Go to Inspect
+                        </Button>
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Operation</TableHead>
+                        <TableHead>URL / Slice</TableHead>
+                        <TableHead>Snapshot</TableHead>
+                        <TableHead>Latency</TableHead>
+                        <TableHead>Time</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {retrievalsToRender.map((item) => {
+                        const url = item.url ?? "";
+                        const localPayload =
+                          "localPayload" in item ? item.localPayload : undefined;
+                        const targetHref =
+                          item.operation === "open" && item.slice_id && item.snapshot_valid
+                            ? `/open?${new URLSearchParams({
+                                url,
+                                slice_id: item.slice_id,
+                                ...(item.snapshot_id ? { snapshot_id: item.snapshot_id } : {}),
+                                ...(item.content_hash
+                                  ? { expected_content_hash: item.content_hash }
+                                  : {}),
+                              }).toString()}`
+                            : `/inspect?url=${encodeURIComponent(url)}`;
+
+                        return (
+                          <TableRow key={item.id}>
+                            <TableCell>
+                              <Badge variant={item.operation === "open" ? "accent" : "outline"}>
+                                {item.operation}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="max-w-xs">
+                              <p className="truncate font-mono text-[11px] text-[var(--text-primary)]">
+                                {item.slice_id ? `${item.slice_id} · ` : ""}
+                                {url || "—"}
+                              </p>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={item.snapshot_valid ? "success" : "warning"}>
+                                {item.snapshot_valid ? "valid" : "expired"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="font-mono">
+                              {formatLatency(item.execution_time_ms)}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap font-mono">
+                              {formatTimestamp(item.created_at)}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-right">
+                              <div className="inline-flex items-center gap-1">
+                                {Boolean(localPayload) && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      void copyPayload(
+                                        localPayload,
+                                        `${item.slice_id ?? "slice"} JSON copied`,
+                                      )
+                                    }
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
+                                {url && (
+                                  <Link href={targetHref}>
+                                    <Button variant="ghost" size="sm">
+                                      {item.snapshot_valid ? "Reopen" : "Re-inspect"}
+                                      <ArrowRight className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </Link>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                )}
+              </section>
+            )}
           </>
-        }
-      >
-        <p className="text-xs text-[var(--text-secondary)]">
-          This action only clears your local browser log; server-side Supabase tables are
-          unaffected.
-        </p>
-      </Modal>
-    </div>
+        )}
+
+        <Modal
+          open={confirmClear}
+          onClose={() => setConfirmClear(false)}
+          title="Clear local session history?"
+          description="Removes unauthenticated local browser history only."
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirmClear(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  clearHistory();
+                  setConfirmClear(false);
+                  toast({ variant: "info", title: "Local history cleared" });
+                }}
+              >
+                Clear All
+              </Button>
+            </>
+          }
+        >
+          <p className="text-xs text-[var(--text-secondary)]">
+            Authenticated Supabase records are unaffected.
+          </p>
+        </Modal>
+      </div>
+    </ProtectedRoute>
   );
 }
