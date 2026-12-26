@@ -1,6 +1,7 @@
+🔍 TraceAI
+Read less. Know more. Trace everything.
 
-
-Progressive-disclosure search and retrieval platform built for **Hack the Flame 2.0**.  
+A progressive-disclosure search engine built for AI agents **Hack the Flame 2.0**.  
 Instead of forcing AI agents to consume entire webpages, SignalTruth exposes three minimal primitives:
 
 1. `find(query, role, freshness)` — Intelligent web search, query understanding, credibility & freshness ranking.
