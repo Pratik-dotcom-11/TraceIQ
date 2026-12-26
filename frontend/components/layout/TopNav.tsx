@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, LogIn, Menu, Search, User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { findNavItem, NAV_GROUPS } from "@/components/layout/nav";
 import { Badge, Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
 import type { BackendState } from "@/hooks/useBackendHealth";
@@ -23,6 +23,17 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const supabaseReady = isSupabaseConfigured();
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   const allItems = NAV_GROUPS.flatMap((group) => group.items);
   const filteredItems = allItems.filter(
