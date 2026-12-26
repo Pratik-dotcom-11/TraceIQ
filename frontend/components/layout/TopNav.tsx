@@ -1,0 +1,251 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, LogIn, Menu, Search, User } from "lucide-react";
+import { useState } from "react";
+import { findNavItem, NAV_GROUPS } from "@/components/layout/nav";
+import { Badge, Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
+import type { BackendState } from "@/hooks/useBackendHealth";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { useToast } from "@/components/providers/ToastProvider";
+
+interface TopNavProps {
+  onOpenMobile: () => void;
+  backend: BackendState;
+}
+
+export function TopNav({ onOpenMobile, backend }: TopNavProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { toast } = useToast();
+  const current = findNavItem(pathname);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const supabaseReady = isSupabaseConfigured();
+
+  const allItems = NAV_GROUPS.flatMap((group) => group.items);
+  const filteredItems = allItems.filter(
+    (item) =>
+      item.label.toLowerCase().includes(filter.toLowerCase()) ||
+      item.description.toLowerCase().includes(filter.toLowerCase()),
+  );
+
+  // Build real, honest notifications strictly from live backend readiness.
+  const notifications: Array<{ id: string; title: string; detail: string; variant: "info" | "warning" | "success" }> = [];
+  if (backend.status === "offline") {
+    notifications.push({
+      id: "backend-offline",
+      title: "Backend API unreachable",
+      detail: backend.error ?? "Start FastAPI with npm run dev:backend.",
+      variant: "warning",
+    });
+  } else if (backend.health) {
+    const missing: string[] = [];
+    if (!backend.health.dependencies.supabase_configured) missing.push("Supabase");
+    if (!backend.health.dependencies.gemini_configured) missing.push("Gemini");
+    if (!backend.health.dependencies.tavily_configured) missing.push("Tavily");
+    if (missing.length > 0) {
+      notifications.push({
+        id: "missing-keys",
+        title: "Integrations awaiting credentials",
+        detail: `${missing.join(", ")} not configured in backend/.env.`,
+        variant: "info",
+      });
+    } else {
+      notifications.push({
+        id: "all-configured",
+        title: "All integrations configured",
+        detail: "Supabase, Gemini, and Tavily credentials are detected.",
+        variant: "success",
+      });
+    }
+  }
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 px-4 backdrop-blur-md sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onOpenMobile}
+            aria-label="Open navigation menu"
+            className="lg:hidden"
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+              {current?.label ?? "TraceIQ"}
+            </h1>
+            {current?.description && (
+              <p className="hidden truncate text-[11px] text-[var(--text-muted)] sm:block">
+                {current.description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Quick navigate trigger */}
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            className="hidden h-8 items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:inline-flex"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Quick jump...</span>
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <ThemeToggle />
+
+          {/* Notifications dropdown (strictly real runtime notices) */}
+          <Dropdown
+            trigger={
+              <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
+                <Bell className="h-4 w-4" />
+                {notifications.length > 0 && backend.status !== "loading" && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${
+                      backend.status === "offline"
+                        ? "bg-[var(--warning)]"
+                        : "bg-[var(--accent)]"
+                    }`}
+                  />
+                )}
+              </Button>
+            }
+            className="w-72 p-2"
+          >
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                System Notices
+              </span>
+              <Badge variant="outline">{notifications.length}</Badge>
+            </div>
+            <div className="mt-1 space-y-1 border-t border-[var(--border-subtle)] pt-1.5">
+              {notifications.length === 0 ? (
+                <p className="px-2 py-3 text-center text-xs text-[var(--text-muted)]">
+                  Checking system status...
+                </p>
+              ) : (
+                notifications.map((notice) => (
+                  <div
+                    key={notice.id}
+                    className="rounded-lg bg-[var(--bg-subtle)] px-2.5 py-2"
+                  >
+                    <p className="text-xs font-medium text-[var(--text-primary)]">
+                      {notice.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      {notice.detail}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </Dropdown>
+
+          {/* User profile dropdown */}
+          <Dropdown
+            trigger={
+              <button
+                type="button"
+                aria-label="Account menu"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              >
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            }
+            className="w-56"
+          >
+            <div className="border-b border-[var(--border-subtle)] px-2.5 py-2">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {supabaseReady ? "Supabase Auth Ready" : "Local Developer"}
+              </p>
+              <p className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                {supabaseReady ? "Sign in to sync history" : "Auth env pending"}
+              </p>
+            </div>
+            <div className="pt-1">
+              <DropdownItem onClick={() => router.push("/settings")}>
+                Workspace Settings
+              </DropdownItem>
+              <DropdownItem onClick={() => router.push("/design-system")}>
+                Design System
+              </DropdownItem>
+              <DropdownItem
+                onClick={() =>
+                  toast({
+                    variant: "info",
+                    title: "Authentication flow next phase",
+                    description: supabaseReady
+                      ? "Supabase client is configured and ready for the login page."
+                      : "Add NEXT_PUBLIC_SUPABASE_URL & ANON_KEY in frontend/.env.local to enable Auth.",
+                  })
+                }
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in status
+              </DropdownItem>
+            </div>
+          </Dropdown>
+        </div>
+      </header>
+
+      <Modal
+        open={commandOpen}
+        onClose={() => {
+          setCommandOpen(false);
+          setFilter("");
+        }}
+        title="Quick Navigate"
+        description="Jump across TraceIQ workspace modules."
+      >
+        <Input
+          autoFocus
+          placeholder="Search pages..."
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          leftIcon={<Search className="h-3.5 w-3.5" />}
+        />
+        <ul className="mt-3 space-y-1">
+          {filteredItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    setCommandOpen(false);
+                    setFilter("");
+                  }}
+                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs transition hover:bg-[var(--bg-surface-hover)]"
+                >
+                  <span className="flex items-center gap-2.5 text-[var(--text-primary)]">
+                    <Icon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                    <span className="font-medium">{item.label}</span>
+                  </span>
+                  <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
+                    {item.description}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {filteredItems.length === 0 && (
+            <li className="px-3 py-6 text-center text-xs text-[var(--text-muted)]">
+              No matching pages found.
+            </li>
+          )}
+        </ul>
+      </Modal>
+    </>
+  );
+}
