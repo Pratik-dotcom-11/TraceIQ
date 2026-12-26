@@ -18,12 +18,14 @@ from app.core.security import (
 from app.core.supabase import SupabaseManager
 from app.repositories.health_repository import HealthRepository
 from app.repositories.inspect_repository import InspectRepository
+from app.repositories.retrieval_log_repository import RetrievalLogRepository
 from app.repositories.search_repository import SearchRepository
 from app.services.find_service import FindService
 from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
 from app.services.http_fetcher import SafeHttpFetcher
 from app.services.inspect_service import InspectService
+from app.services.open_service import OpenService
 from app.services.tavily_service import TavilyService
 
 
@@ -133,6 +135,17 @@ def get_inspect_service(
         settings=settings,
         fetcher=fetcher,
         repository=repository,
+    )
+
+
+def get_open_service(
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
+    inspect_service: Annotated[InspectService, Depends(get_inspect_service)],
+) -> OpenService:
+    """Construct an OpenService backed directly by the shared InspectService."""
+    return OpenService(
+        inspect_service=inspect_service,
+        retrieval_log_repository=RetrievalLogRepository(supabase_manager),
     )
 
 

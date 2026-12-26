@@ -105,10 +105,10 @@ async def test_openapi_docs_available(api_client: AsyncClient) -> None:
     assert "/health" in paths
     assert "/api/v1/health" in paths
     assert "/api/v1/status" in paths
-    # FIND and INSPECT are now implemented; OPEN must not be implemented yet.
+    # Core progressive-disclosure endpoints are all implemented.
     assert "/api/v1/find" in paths
     assert "/api/v1/inspect" in paths
-    assert "/api/v1/open" not in paths
+    assert "/api/v1/open" in paths
 
 
 async def test_cors_preflight_allows_configured_origin(api_client: AsyncClient) -> None:

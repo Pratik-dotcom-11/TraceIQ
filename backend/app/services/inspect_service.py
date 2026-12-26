@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.core.config import Settings
-from app.repositories.inspect_repository import InspectRepository
+from app.repositories.inspect_repository import InspectRepository, SliceLookupResult
 from app.schemas.inspect import (
     InspectRequest,
     InspectResponse,
@@ -160,3 +160,17 @@ class InspectService:
             cache_hit=False,
             execution_time_ms=duration_ms,
         )
+
+    async def lookup_slice_for_open(
+        self,
+        url: str,
+        slice_id: str,
+    ) -> SliceLookupResult:
+        """Delegate optimized snapshot+slice lookup directly through the INSPECT service."""
+        canonical_url = canonicalize_url(url)
+        return await self._repo.lookup_slice(canonical_url, slice_id)
+
+    async def fetch_live_content_hash(self, url: str) -> str:
+        """Re-fetch the page through INSPECT's SSRF-safe fetcher and return its content hash."""
+        fetched = await self._fetcher.fetch_html(url)
+        return fetched.content_hash

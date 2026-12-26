@@ -146,10 +146,124 @@ def _score_relevance(query: str | None, heading: str, text: str) -> float:
     return evaluate_query_coverage(query, heading, text)
 
 
+def _parse_embedded_charts(
+    soup: BeautifulSoup,
+    *,
+    query: str | None,
+) -> list[StoredPageSlice]:
+    """Extract genuinely embedded static JSON chart datasets before script stripping.
+
+    Supports `<script type="application/json" data-chart>` blocks shaped with
+    `labels` and `datasets` (Chart.js-style), preserving units and labels verbatim.
+    Never fabricates missing series.
+    """
+    embedded_slices: list[StoredPageSlice] = []
+    for script in soup.find_all("script", attrs={"type": re.compile(r"application/json", re.I)}):
+        has_chart_attr = (
+            script.has_attr("data-chart")
+            or script.has_attr("data-chart-json")
+            or bool(_CHART_HINT_RE.search(str(script.get("id", ""))))
+            or bool(_CHART_HINT_RE.search(" ".join(script.get("class", []))))
+        )
+        if not has_chart_attr:
+            continue
+        raw = script.string or script.get_text()
+        if not raw or not raw.strip():
+            continue
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            continue
+        if not isinstance(payload, dict):
+            continue
+
+        # Accept either top-level {labels, datasets} or nested {data: {labels, datasets}}
+        data_node = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+        labels_raw = data_node.get("labels")
+        datasets_raw = data_node.get("datasets")
+        if not isinstance(labels_raw, list) or not isinstance(datasets_raw, list):
+            continue
+
+        chart_type_raw = payload.get("chart_type") or payload.get("type")
+        chart_type = _clean_text(str(chart_type_raw)) if chart_type_raw else None
+        heading = (
+            _clean_text(str(payload.get("title") or payload.get("heading") or ""))
+            or _clean_text(str(script.get("data-chart-title", "")))
+            or f"Embedded Chart {len(embedded_slices) + 1}"
+        )
+        unit = _clean_text(str(payload["unit"])) if payload.get("unit") is not None else None
+        labels = [str(item) for item in labels_raw]
+
+        normalized_datasets: list[dict[str, Any]] = []
+        for ds in datasets_raw:
+            if not isinstance(ds, dict):
+                continue
+            ds_data = ds.get("data")
+            if not isinstance(ds_data, list):
+                continue
+            ds_unit = (
+                _clean_text(str(ds["unit"])) if ds.get("unit") is not None else unit
+            )
+            ds_label = (
+                _clean_text(str(ds["label"])) if ds.get("label") is not None else None
+            )
+            extra_meta = {
+                k: v
+                for k, v in ds.items()
+                if k not in {"label", "data", "unit"}
+                and isinstance(v, (str, int, float, bool, type(None)))
+            }
+            normalized_datasets.append(
+                {
+                    "label": ds_label,
+                    "data": ds_data,
+                    "unit": ds_unit,
+                    "metadata": extra_meta,
+                }
+            )
+
+        is_empty = len(labels) == 0 and len(normalized_datasets) == 0
+        summary_text = (
+            f"{chart_type or 'chart'} with {len(normalized_datasets)} dataset(s) "
+            f"across {len(labels)} label(s)"
+            if not is_empty
+            else "Embedded chart container with empty labels and datasets."
+        )
+        embedded_slices.append(
+            StoredPageSlice(
+                slice_id=f"chart_{len(embedded_slices) + 1:03d}",
+                heading=heading,
+                type="chart",
+                position=0,  # Assigned sequentially when appended to page slices.
+                short_description=_short_desc(summary_text),
+                relevance_score=_score_relevance(
+                    query, heading, summary_text + " " + " ".join(labels[:20])
+                ),
+                extraction_status="extracted",
+                content={
+                    "element": "embedded_json",
+                    "chart_type": chart_type,
+                    "unit": unit,
+                    "labels": labels,
+                    "datasets": normalized_datasets,
+                    "structured_data": {
+                        "chart_type": chart_type,
+                        "unit": unit,
+                        "labels": labels,
+                        "datasets": normalized_datasets,
+                    },
+                    "reason": None,
+                },
+            )
+        )
+    return embedded_slices
+
+
 def extract_page(html: str, *, query: str | None = None) -> ExtractedDocument:
     """Parse HTML and extract metadata, outline, sections, tables, charts, and warnings."""
     soup = BeautifulSoup(html, "html.parser")
     json_ld = _parse_json_ld(soup)
+    embedded_chart_slices = _parse_embedded_charts(soup, query=query)
 
     # Metadata extraction (before stripping tags)
     page_title = (
@@ -350,6 +464,18 @@ def extract_page(html: str, *, query: str | None = None) -> ExtractedDocument:
     # Chart metadata detection (HONEST: never claim unavailable chart data is extracted!)
     chart_count = 0
     unavailable_charts = 0
+
+    for embedded_slice in embedded_chart_slices:
+        chart_count += 1
+        slices.append(
+            embedded_slice.model_copy(
+                update={
+                    "slice_id": f"chart_{chart_count:03d}",
+                    "position": position,
+                }
+            )
+        )
+        position += 1
 
     for canvas in root.find_all("canvas"):
         chart_count += 1
