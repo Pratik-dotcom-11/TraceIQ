@@ -1,0 +1,13 @@
+{
+  "name": "signaltruth-monorepo",
+  "private": true,
+  "description": "SignalTruth Agent Search Engine monorepo helper scripts",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "dev:backend": "backend\\.venv\\Scripts\\python -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000",
+    "test:backend": "backend\\.venv\\Scripts\\python -m pytest backend/tests"
+  }
+}
