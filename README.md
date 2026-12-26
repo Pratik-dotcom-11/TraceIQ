@@ -1,4 +1,4 @@
-🔍 TraceAI
+🔍 TraceIQ
 Read less. Know more. Trace everything.
 
 A progressive-disclosure search engine built for AI agents **Hack the Flame 2.0**.  
