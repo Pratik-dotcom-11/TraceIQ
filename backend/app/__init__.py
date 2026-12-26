@@ -1,1 +1,1 @@
-"""SignalTruth FastAPI backend application package."""
+"""TraceIQ FastAPI backend package."""

@@ -1,1 +1,5 @@
-"""Business logic services (populated in subsequent phases)."""
+"""Application business-logic services."""
+
+from app.services.health_service import HealthService
+
+__all__ = ["HealthService"]

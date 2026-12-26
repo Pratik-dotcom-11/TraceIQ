@@ -1,1 +1,6 @@
-"""Persistence and external API repositories (populated in subsequent phases)."""
+"""Data access repositories."""
+
+from app.repositories.base import BaseRepository
+from app.repositories.health_repository import HealthRepository
+
+__all__ = ["BaseRepository", "HealthRepository"]

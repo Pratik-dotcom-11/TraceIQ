@@ -1,1 +1,1 @@
-"""API routers package."""
+"""API routing package."""

@@ -1,31 +1,50 @@
-"""Health and readiness endpoints."""
+"""Versioned health and runtime status endpoints (/api/v1)."""
 
-from datetime import UTC, datetime
+from __future__ import annotations
+
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query
 
-from app.core.config import Settings, get_settings
-from app.schemas.health import DependencyReadiness, HealthResponse
+from app.api.deps import get_current_request_id, get_health_service
+from app.schemas.health import HealthResponse, StatusResponse
+from app.services.health_service import HealthService
 
-router = APIRouter(tags=["Health"])
+router = APIRouter(tags=["Health & Status"])
 
 
-@router.get("/health", response_model=HealthResponse, summary="Service health check")
+@router.get(
+    "/health",
+    response_model=HealthResponse,
+    summary="Service health check",
+    description=(
+        "Returns service liveness and boolean configuration readiness without exposing secrets."
+    ),
+)
 async def health_check(
-    request: Request,
-    settings: Annotated[Settings, Depends(get_settings)],
+    request_id: Annotated[str, Depends(get_current_request_id)],
+    health_service: Annotated[HealthService, Depends(get_health_service)],
 ) -> HealthResponse:
-    """Return service liveness and boolean configuration readiness without exposing secrets."""
-    return HealthResponse(
-        service=settings.app_name,
-        version=settings.app_version,
-        environment=settings.app_env,
-        timestamp=datetime.now(UTC).isoformat(),
-        dependencies=DependencyReadiness(
-            supabase_configured=settings.supabase_configured,
-            gemini_configured=settings.gemini_configured,
-            tavily_configured=settings.tavily_configured,
-        ),
-        request_id=getattr(request.state, "request_id", "unknown"),
-    )
+    """Return service liveness and dependency configuration flags."""
+    return await health_service.get_health(request_id)
+
+
+@router.get(
+    "/status",
+    response_model=StatusResponse,
+    summary="Detailed runtime status",
+    description=(
+        "Returns uptime, component readiness, and safe non-secret configuration metadata. "
+        "Pass `probe_db=true` to execute a lightweight Supabase connectivity check."
+    ),
+)
+async def service_status(
+    request_id: Annotated[str, Depends(get_current_request_id)],
+    health_service: Annotated[HealthService, Depends(get_health_service)],
+    probe_db: Annotated[
+        bool,
+        Query(description="When true, executes a lightweight Supabase readiness query."),
+    ] = False,
+) -> StatusResponse:
+    """Return detailed, secret-safe backend status information."""
+    return await health_service.get_status(request_id, probe_database=probe_db)

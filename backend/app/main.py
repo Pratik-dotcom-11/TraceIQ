@@ -1,64 +1,143 @@
 """FastAPI application factory and entry point."""
 
-import logging
-import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from __future__ import annotations
 
-from fastapi import FastAPI, Request, Response
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.deps import get_current_request_id, get_health_service
 from app.api.v1.router import api_router
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import SlidingWindowRateLimiter
+from app.core.supabase import SupabaseManager
+from app.middleware import (
+    DEFAULT_EXEMPT_PATHS,
+    RateLimitMiddleware,
+    RequestIdMiddleware,
+    SecurityHeadersMiddleware,
+    TimeoutMiddleware,
+)
+from app.schemas.common import ErrorEnvelope
+from app.schemas.health import SimpleHealthResponse
+from app.services.health_service import HealthService
+from app.utils.time import monotonic_seconds
 
 logger = logging.getLogger(__name__)
 
+_OPENAPI_TAGS = [
+    {
+        "name": "Meta",
+        "description": "Service metadata and root-level liveness endpoints.",
+    },
+    {
+        "name": "Health & Status",
+        "description": "Versioned health checks and secret-safe runtime diagnostics.",
+    },
+]
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Startup and shutdown lifecycle hooks."""
-    settings = get_settings()
-    configure_logging(settings.log_level)
-    logger.info("Starting %s v%s (%s)", settings.app_name, settings.app_version, settings.app_env)
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+_DEFAULT_ERROR_RESPONSES = {
+    422: {"model": ErrorEnvelope, "description": "Request validation error"},
+    429: {"model": ErrorEnvelope, "description": "Rate limit exceeded"},
+    500: {"model": ErrorEnvelope, "description": "Unexpected internal server error"},
+    504: {"model": ErrorEnvelope, "description": "Request timeout"},
+}
 
 
-def create_app() -> FastAPI:
+def create_app(settings_override: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
-    settings = get_settings()
+    settings = settings_override if settings_override is not None else get_settings()
+    rate_limiter = SlidingWindowRateLimiter(
+        requests_per_window=settings.rate_limit_rpm,
+        window_seconds=60.0,
+    )
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        """Manage startup initialization and graceful shutdown of shared resources."""
+        configure_logging(level=settings.log_level, json_logs=settings.log_json)
+
+        started_at = monotonic_seconds()
+        http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(settings.http_client_timeout_seconds),
+            follow_redirects=False,
+        )
+        supabase_manager = SupabaseManager(settings)
+        await supabase_manager.initialize()
+
+        application.state.settings = settings
+        application.state.started_at_monotonic = started_at
+        application.state.http_client = http_client
+        application.state.supabase_manager = supabase_manager
+        application.state.rate_limiter = rate_limiter
+
+        logger.info(
+            "Starting %s v%s (%s)",
+            settings.app_name,
+            settings.app_version,
+            settings.app_env,
+            extra=settings.public_summary(),
+        )
+        try:
+            yield
+        finally:
+            await supabase_manager.close()
+            await http_client.aclose()
+            logger.info("Shutting down %s", settings.app_name)
 
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "Progressive-disclosure Agent Search Engine API: "
-            "find(), inspect(), and open() exact webpage slices."
+            "TraceIQ progressive-disclosure Agent Search Engine API foundation. "
+            "Core FIND, INSPECT, and OPEN primitives will be mounted under /api/v1."
         ),
+        debug=settings.debug,
+        openapi_tags=_OPENAPI_TAGS,
+        responses=_DEFAULT_ERROR_RESPONSES,
         lifespan=lifespan,
     )
 
+    # Pre-populate state for direct ASGI calls where lifespan may not be triggered.
+    application.state.settings = settings
+    application.state.started_at_monotonic = monotonic_seconds()
+    application.state.supabase_manager = SupabaseManager(settings)
+    application.state.rate_limiter = rate_limiter
+
+    # Middleware order: Starlette runs the last-added middleware outermost.
+    application.add_middleware(SecurityHeadersMiddleware)
+    if settings.rate_limit_enabled:
+        application.add_middleware(
+            RateLimitMiddleware,
+            limiter=rate_limiter,
+            exempt_paths=DEFAULT_EXEMPT_PATHS,
+        )
+    application.add_middleware(
+        TimeoutMiddleware,
+        timeout_seconds=settings.request_timeout_seconds,
+    )
+    application.add_middleware(RequestIdMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-Id"],
+        expose_headers=[
+            "X-Request-Id",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After",
+        ],
     )
-
-    @application.middleware("http")
-    async def attach_request_id(
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        incoming_id = request.headers.get("X-Request-Id")
-        request_id = incoming_id.strip() if incoming_id else f"req_{uuid.uuid4().hex[:16]}"
-        request.state.request_id = request_id
-        response = await call_next(request)
-        response.headers["X-Request-Id"] = request_id
-        return response
 
     register_exception_handlers(application)
     application.include_router(api_router)
@@ -70,8 +149,24 @@ def create_app() -> FastAPI:
             "version": settings.app_version,
             "status": "ok",
             "docs": "/docs",
+            "redoc": "/redoc",
+            "openapi": "/openapi.json",
             "health": "/api/v1/health",
+            "status_endpoint": "/api/v1/status",
         }
+
+    @application.get(
+        "/health",
+        response_model=SimpleHealthResponse,
+        tags=["Meta"],
+        summary="Root liveness check",
+    )
+    async def root_health(
+        request_id: Annotated[str, Depends(get_current_request_id)],
+        health_service: Annotated[HealthService, Depends(get_health_service)],
+    ) -> SimpleHealthResponse:
+        """Return lightweight liveness confirmation for load balancers and probes."""
+        return await health_service.get_liveness(request_id)
 
     return application
 

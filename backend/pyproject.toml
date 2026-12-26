@@ -3,9 +3,9 @@ requires = ["setuptools>=75.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "signaltruth-backend"
+name = "traceiq-backend"
 version = "0.1.0"
-description = "FastAPI backend for the SignalTruth Agent Search Engine"
+description = "FastAPI backend foundation for TraceIQ — progressive-disclosure Agent Search Engine"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",
@@ -17,6 +17,7 @@ dependencies = [
     "supabase>=2.12.0,<3.0.0",
     "google-genai>=1.0.0,<2.0.0",
     "tavily-python>=0.5.0,<1.0.0",
+    "pyjwt[crypto]>=2.10.0,<3.0.0",
     "python-dotenv>=1.0.1,<2.0.0",
 ]
 
