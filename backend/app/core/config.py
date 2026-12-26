@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     http_client_timeout_seconds: float = Field(default=10.0, gt=0.0, le=120.0)
     fetch_timeout_seconds: float = Field(default=10.0, gt=0.0, le=120.0)
     fetch_max_bytes: int = Field(default=5_242_880, gt=0)
+    fetch_max_concurrency: int = Field(default=8, ge=1, le=64)
+    max_request_bytes: int = Field(default=1_048_576, ge=1024, le=10_485_760)
     cache_ttl_seconds: int = Field(default=3600, ge=0)
     rate_limit_enabled: bool = True
     rate_limit_rpm: int = Field(default=60, ge=1)

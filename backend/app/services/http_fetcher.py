@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -52,6 +53,7 @@ class SafeHttpFetcher:
         self._settings = settings
         self._http_client = http_client
         self._dns_resolver = dns_resolver
+        self._semaphore = asyncio.Semaphore(max(1, settings.fetch_max_concurrency))
 
     async def _check_robots_txt(self, client: httpx.AsyncClient, url: str) -> None:
         """Respect robots.txt disallow rules when accessible."""
@@ -84,7 +86,12 @@ class SafeHttpFetcher:
             return
 
     async def fetch_html(self, url: str) -> FetchedPage:
-        """Safely fetch and validate an HTML page with strict redirects, timeouts, and size cap."""
+        """Safely fetch and validate an HTML page with concurrency, redirect, and size guards."""
+        async with self._semaphore:
+            return await self._fetch_html_inner(url)
+
+    async def _fetch_html_inner(self, url: str) -> FetchedPage:
+        """Inner SSRF-safe fetch implementation executed inside the concurrency semaphore."""
         timeout = httpx.Timeout(self._settings.fetch_timeout_seconds)
         max_bytes = self._settings.fetch_max_bytes
         headers = {

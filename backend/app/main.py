@@ -23,6 +23,7 @@ from app.middleware import (
     DEFAULT_EXEMPT_PATHS,
     RateLimitMiddleware,
     RequestIdMiddleware,
+    RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
     TimeoutMiddleware,
 )
@@ -135,6 +136,10 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     # Middleware order: Starlette runs the last-added middleware outermost.
     application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(
+        RequestSizeLimitMiddleware,
+        max_bytes=settings.max_request_bytes,
+    )
     if settings.rate_limit_enabled:
         application.add_middleware(
             RateLimitMiddleware,
