@@ -314,3 +314,119 @@ export interface RetrievalHistoryListResponse {
   total: number;
   request_id: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Benchmarks (/api/v1/benchmarks/*)                                           */
+/* -------------------------------------------------------------------------- */
+export type JudgmentLabel = "relevant" | "partially_relevant" | "not_relevant";
+
+export interface BenchmarkTestCase {
+  id: string;
+  query: string;
+  role: FindRole;
+  freshness: FindFreshness;
+  expected_relevant_sources: string[];
+  expected_relevant_section: string | null;
+  expected_slice_type: SliceType | null;
+  expected_evidence: string;
+  evaluation_criteria: string[];
+  human_relevance_label: JudgmentLabel | null;
+}
+
+export interface BenchmarkDatasetResponse {
+  dataset_version: string;
+  name: string;
+  description: string;
+  dataset_sha256: string;
+  total_queries: number;
+  role_counts: Record<string, number>;
+  slice_type_counts: Record<string, number>;
+  queries: BenchmarkTestCase[];
+}
+
+export interface AutomaticQueryMetrics {
+  precision_at_5: number | null;
+  recall_at_5: number | null;
+  ndcg_at_5: number | null;
+  slice_retrieval_accuracy: number | null;
+  freshness_compliance: number | null;
+  source_metadata_coverage: number | null;
+  find_latency_ms: number | null;
+  inspect_latency_ms: number | null;
+  open_latency_ms: number | null;
+  total_retrieval_latency_ms: number | null;
+  baseline_latency_ms: number | null;
+  tokens_returned: number | null;
+  baseline_tokens_returned: number | null;
+  content_reduction_pct: number | null;
+}
+
+export interface HumanJudgment {
+  status: "pending_review" | "reviewed";
+  relevance_label: JudgmentLabel | null;
+  evidence_accurate: boolean | null;
+  notes: string | null;
+  reviewed_at: string | null;
+}
+
+export interface BenchmarkFailureRecord {
+  stage: string;
+  error_code: string;
+  error_message: string;
+}
+
+export interface BenchmarkCaseResult {
+  query_id: string;
+  query: string;
+  role: FindRole;
+  freshness: FindFreshness;
+  expected_slice_type: SliceType | null;
+  expected_relevant_section: string | null;
+  has_ground_truth: boolean;
+  status: "completed" | "partial" | "failed";
+  selected_url: string | null;
+  selected_slice_id: string | null;
+  selected_slice_type: SliceType | null;
+  selected_slice_data_status: string | null;
+  automatic_metrics: AutomaticQueryMetrics;
+  human_judgment: HumanJudgment;
+  failures: BenchmarkFailureRecord[];
+}
+
+export interface BenchmarkAggregateMetrics {
+  total_cases: number;
+  completed_cases: number;
+  partial_cases: number;
+  failed_cases: number;
+  unlabeled_ground_truth_cases: number;
+  automatic: Record<string, number | null>;
+  baseline: Record<string, number | null>;
+  human_judgments: Record<string, number | null>;
+  environment: Record<string, unknown>;
+}
+
+export interface BenchmarkRunResponse {
+  id: string;
+  benchmark_name: string;
+  dataset_version: string;
+  dataset_sha256: string;
+  created_at: string;
+  persisted: boolean;
+  metrics: BenchmarkAggregateMetrics;
+  results: BenchmarkCaseResult[];
+  request_id: string;
+}
+
+export interface BenchmarkRunSummary {
+  id: string;
+  benchmark_name: string;
+  created_at: string;
+  metrics: Partial<BenchmarkAggregateMetrics>;
+  total_results: number;
+}
+
+export interface BenchmarkRunListResponse {
+  items: BenchmarkRunSummary[];
+  total: number;
+  request_id: string;
+}

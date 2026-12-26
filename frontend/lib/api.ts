@@ -1,10 +1,14 @@
 import type {
   ApiErrorEnvelope,
+  BenchmarkDatasetResponse,
+  BenchmarkRunListResponse,
+  BenchmarkRunResponse,
   FindRequest,
   FindResponse,
   HealthResponse,
   InspectRequest,
   InspectResponse,
+  JudgmentLabel,
   OpenRequest,
   OpenResponse,
   ProfileResponse,
@@ -212,6 +216,72 @@ export function listMyRetrievals(
     `/api/v1/history/retrievals?limit=${encodeURIComponent(String(limit))}`,
     {
       method: "GET",
+      headers: authHeaders(accessToken),
+    },
+  );
+}
+
+export function getBenchmarkDataset(
+  signal?: AbortSignal,
+): Promise<BenchmarkDatasetResponse> {
+  return requestJson<BenchmarkDatasetResponse>("/api/v1/benchmarks/dataset", {
+    method: "GET",
+    signal,
+  });
+}
+
+export function runBenchmark(
+  accessToken: string,
+  payload: { benchmark_name: string; limit: number; query_ids?: string[] },
+): Promise<BenchmarkRunResponse> {
+  return requestJson<BenchmarkRunResponse>("/api/v1/benchmarks/run", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: authHeaders(accessToken),
+  });
+}
+
+export function listBenchmarkRuns(
+  accessToken: string,
+  limit = 20,
+): Promise<BenchmarkRunListResponse> {
+  return requestJson<BenchmarkRunListResponse>(
+    `/api/v1/benchmarks/runs?limit=${encodeURIComponent(String(limit))}`,
+    {
+      method: "GET",
+      headers: authHeaders(accessToken),
+    },
+  );
+}
+
+export function getBenchmarkRun(
+  accessToken: string,
+  runId: string,
+): Promise<BenchmarkRunResponse> {
+  return requestJson<BenchmarkRunResponse>(
+    `/api/v1/benchmarks/runs/${encodeURIComponent(runId)}`,
+    {
+      method: "GET",
+      headers: authHeaders(accessToken),
+    },
+  );
+}
+
+export function saveHumanJudgment(
+  accessToken: string,
+  runId: string,
+  payload: {
+    query_id: string;
+    relevance_label: JudgmentLabel;
+    evidence_accurate: boolean;
+    notes?: string | null;
+  },
+): Promise<BenchmarkRunResponse> {
+  return requestJson<BenchmarkRunResponse>(
+    `/api/v1/benchmarks/runs/${encodeURIComponent(runId)}/judgments`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
       headers: authHeaders(accessToken),
     },
   );

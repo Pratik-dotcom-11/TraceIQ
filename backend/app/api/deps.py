@@ -17,10 +17,12 @@ from app.core.security import (
 )
 from app.core.supabase import SupabaseManager
 from app.repositories.account_repository import AccountRepository
+from app.repositories.benchmark_repository import BenchmarkRepository
 from app.repositories.health_repository import HealthRepository
 from app.repositories.inspect_repository import InspectRepository
 from app.repositories.retrieval_log_repository import RetrievalLogRepository
 from app.repositories.search_repository import SearchRepository
+from app.services.benchmark_service import BenchmarkService
 from app.services.find_service import FindService
 from app.services.gemini_service import GeminiService
 from app.services.health_service import HealthService
@@ -156,6 +158,27 @@ def get_open_service(
     return OpenService(
         inspect_service=inspect_service,
         retrieval_log_repository=RetrievalLogRepository(supabase_manager),
+    )
+
+
+def get_benchmark_service(
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    supabase_manager: Annotated[SupabaseManager, Depends(get_supabase_manager)],
+    tavily_service: Annotated[TavilyService, Depends(get_tavily_service)],
+    fetcher: Annotated[SafeHttpFetcher, Depends(get_http_fetcher)],
+    find_service: Annotated[FindService, Depends(get_find_service)],
+    inspect_service: Annotated[InspectService, Depends(get_inspect_service)],
+    open_service: Annotated[OpenService, Depends(get_open_service)],
+) -> BenchmarkService:
+    """Construct a BenchmarkService reusing live FIND, INSPECT, and OPEN services."""
+    return BenchmarkService(
+        settings=settings,
+        tavily_service=tavily_service,
+        fetcher=fetcher,
+        find_service=find_service,
+        inspect_service=inspect_service,
+        open_service=open_service,
+        repository=BenchmarkRepository(supabase_manager),
     )
 
 
