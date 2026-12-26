@@ -1,8 +1,8 @@
-# SignalTruth — Architecture & Technical Blueprint
+# TraceIQ — Architecture & Technical Blueprint
 
 > **Event:** Hack the Flame 2.0  
-> **Repository:** `https://github.com/Pratik-dotcom-11/SignalTruth.git` (Note: local workspace folder is currently named `TraceIQ`; confirm canonical product name before Phase 1 scaffolding.)  
-> **Status:** Architecture Draft — **Awaiting Approval Before Implementation**
+> **Repository:** `https://github.com/Pratik-dotcom-11/TraceIQ.git` (renamed from `SignalTruth`)  
+> **Status:** Implemented & deployment-ready (awaiting real external API keys + Render/Vercel deployment). See [PROJECT_STATUS.md](PROJECT_STATUS.md), [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), and [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ---
 
