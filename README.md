@@ -1,4 +1,4 @@
-# SignalTruth — Agent Search Engine:
+
 
 Progressive-disclosure search and retrieval platform built for **Hack the Flame 2.0**.  
 Instead of forcing AI agents to consume entire webpages, SignalTruth exposes three minimal primitives:
