@@ -80,6 +80,12 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_rpm: int = Field(default=60, ge=1)
 
+    # MCP server settings (remote bearer token auth + per-tool timeout)
+    mcp_auth_token: SecretStr | None = None
+    mcp_tool_timeout_seconds: float = Field(default=25.0, gt=0.0, le=180.0)
+    mcp_host: str = "127.0.0.1"
+    mcp_port: int = Field(default=8001, ge=1, le=65535)
+
     @field_validator("app_env")
     @classmethod
     def validate_app_env(cls, value: str) -> str:
@@ -163,6 +169,10 @@ class Settings(BaseSettings):
     @property
     def tavily_api_key_value(self) -> str | None:
         return _secret_value(self.tavily_api_key)
+
+    @property
+    def mcp_auth_token_value(self) -> str | None:
+        return _secret_value(self.mcp_auth_token)
 
     @property
     def supabase_configured(self) -> bool:
