@@ -12,17 +12,20 @@ import {
   FileCode2,
   Layers,
   Lock,
+  Menu,
   Search,
   ShieldCheck,
   Sparkles,
   Table2,
   Terminal,
+  X,
   Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AmbientBackdrop } from "@/components/landing/AmbientBackdrop";
+import { OrbFallback } from "@/components/landing/IntelligenceOrbCanvas";
 import { InteractiveProductPreview } from "@/components/landing/InteractiveProductPreview";
 import {
   AnimatedGradientBorder,
@@ -45,11 +48,7 @@ const IntelligenceOrbCanvas = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.28)_0%,rgba(6,182,212,0.14)_52%,transparent_72%)]" />
-      </div>
-    ),
+    loading: () => <OrbFallback />,
   },
 );
 
@@ -210,6 +209,7 @@ function TraceIQLogoMark() {
 export function LandingExperience() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const backend = useBackendHealth();
 
   useEffect(() => {
@@ -220,8 +220,20 @@ export function LandingExperience() {
   }, []);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced || !rootRef.current) return;
+
+    const isMobileViewport = window.matchMedia("(max-width: 767px)").matches;
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     const ctx = gsap.context(() => {
       // Hero entrance choreography
@@ -266,17 +278,19 @@ export function LandingExperience() {
         ease: "sine.inOut",
       });
 
-      // Subtle parallax on hero orb while scrolling out of hero
-      gsap.to("[data-hero-orb]", {
-        yPercent: 12,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "[data-hero-section]",
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
+      // Subtle parallax on hero orb while scrolling out of hero (desktop/tablet only)
+      if (!isMobileViewport) {
+        gsap.to("[data-hero-orb]", {
+          yPercent: 12,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "[data-hero-section]",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
 
       // Pipeline beam draw on scroll
       gsap.from("[data-workflow-beam]", {
@@ -326,29 +340,32 @@ export function LandingExperience() {
         });
       });
 
-      // Parallax depth shifts on visual accent cards
-      gsap.utils.toArray<HTMLElement>("[data-parallax-card]").forEach((card) => {
-        gsap.fromTo(
-          card,
-          { y: 20 },
-          {
-            y: -20,
-            ease: "none",
-            scrollTrigger: {
-              trigger: card,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
+      // Parallax depth shifts on visual accent cards (desktop/tablet only)
+      if (!isMobileViewport) {
+        gsap.utils.toArray<HTMLElement>("[data-parallax-card]").forEach((card) => {
+          gsap.fromTo(
+            card,
+            { y: 20 },
+            {
+              y: -20,
+              ease: "none",
+              scrollTrigger: {
+                trigger: card,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
             },
-          },
-        );
-      });
+          );
+        });
+      }
     }, rootRef);
 
     return () => ctx.revert();
   }, []);
 
   const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -414,7 +431,7 @@ export function LandingExperience() {
             </Link>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
             <Link href="/login" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
@@ -427,17 +444,82 @@ export function LandingExperience() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-menu"
+              className="md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </Button>
           </div>
         </div>
+
+        {/* Mobile navigation drawer panel */}
+        {mobileMenuOpen && (
+          <nav
+            id="landing-mobile-menu"
+            aria-label="Mobile landing navigation"
+            className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/96 px-5 py-4 backdrop-blur-xl md:hidden"
+          >
+            <div className="grid gap-1.5 text-sm text-[var(--text-secondary)]">
+              <button
+                type="button"
+                onClick={() => scrollToSection("what-is-traceiq")}
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("how-it-works")}
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              >
+                How It Works
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("preview")}
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              >
+                Preview
+              </button>
+              <Link
+                href="/playground"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              >
+                Playground
+              </Link>
+              <Link
+                href="/benchmarks"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              >
+                Benchmarks
+              </Link>
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 text-[var(--accent-hover)] transition-colors hover:bg-[var(--bg-surface)] sm:hidden"
+              >
+                Sign In
+              </Link>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main id="main-content" className="relative z-10">
         {/* 1. FULL-SCREEN HERO SECTION */}
         <section
           data-hero-section
-          className="relative flex min-h-[100svh] items-center pt-20 pb-14"
+          className="relative flex min-h-[100svh] items-center pt-20 pb-12 sm:pt-24 sm:pb-14"
         >
-          <div className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-[1.08fr_1fr] lg:gap-6">
+          <div className="mx-auto grid w-full max-w-[1280px] items-center gap-8 px-5 sm:gap-10 sm:px-8 lg:grid-cols-[1.08fr_1fr] lg:gap-6">
             {/* Hero Copy */}
             <div className="relative z-10 max-w-2xl">
               <div data-hero-reveal className="inline-flex items-center gap-2">
@@ -449,7 +531,7 @@ export function LandingExperience() {
 
               <h1
                 data-hero-reveal
-                className="mt-6 font-[var(--font-display)] text-[clamp(2.75rem,5.8vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]"
+                className="mt-5 font-[var(--font-display)] text-[clamp(2.25rem,5.8vw,4.75rem)] font-semibold leading-[1.03] tracking-[-0.035em] text-[var(--text-primary)] sm:mt-6"
               >
                 Discover What Others{" "}
                 <span className="text-gradient-brand">Overlook.</span>
@@ -496,7 +578,7 @@ export function LandingExperience() {
             {/* Interactive 3D AI Intelligence Orb + Weightless Orbital Callouts */}
             <div
               data-hero-orb
-              className="relative mx-auto aspect-square w-full max-w-[560px] lg:max-w-[620px]"
+              className="relative mx-auto aspect-square w-full max-w-[320px] sm:max-w-[460px] lg:max-w-[580px] xl:max-w-[620px]"
             >
               <IntelligenceOrbCanvas />
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -27,6 +28,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -36,7 +38,21 @@ import {
   type GraphEdge,
   type GraphNode,
 } from "@/components/inspect/InspectGraphBuilder";
-import { KnowledgeGraphCanvas } from "@/components/inspect/KnowledgeGraphCanvas";
+
+const KnowledgeGraphCanvas = dynamic(
+  () =>
+    import("@/components/inspect/KnowledgeGraphCanvas").then(
+      (mod) => mod.KnowledgeGraphCanvas,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[300px] w-full items-center justify-center bg-[#080B14] text-xs text-[var(--text-muted)] sm:h-[380px] lg:h-[420px]">
+        Initializing relationship graph…
+      </div>
+    ),
+  },
+);
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
@@ -181,12 +197,17 @@ export function InspectWorkspace() {
     [accessToken, recordInspect, router],
   );
 
+  const lastAutoInspectRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (initialUrl.trim().length >= 8) {
-      setUrl(initialUrl);
-      setFocusQuery(initialQuery);
-      void runInspect(initialUrl, initialQuery, false, false);
-    }
+    const cleaned = initialUrl.trim();
+    if (cleaned.length < 8) return;
+    const key = `${cleaned}::${initialQuery}`;
+    if (lastAutoInspectRef.current === key) return;
+    lastAutoInspectRef.current = key;
+    setUrl(initialUrl);
+    setFocusQuery(initialQuery);
+    void runInspect(initialUrl, initialQuery, false, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUrl, initialQuery]);
 
@@ -497,6 +518,7 @@ export function InspectWorkspace() {
               <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-muted)]">
                 <button
                   type="button"
+                  aria-expanded={warningsExpanded}
                   onClick={() => setWarningsExpanded((v) => !v)}
                   className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
                 >
@@ -812,7 +834,7 @@ export function InspectWorkspace() {
                         const graphId = `heading-${idx}`;
                         const isSelected = selectedNode?.id === graphId;
                         return (
-                          <li key={`${node.level}-${idx}`}>
+                          <li key={`${node.level}-${idx}`} className="content-auto-row">
                             <button
                               type="button"
                               onClick={() => focusGraphNodeById(graphId)}
@@ -893,7 +915,7 @@ export function InspectWorkspace() {
                       return (
                         <div
                           key={slice.slice_id}
-                          className={`rounded-xl border transition-colors ${
+                          className={`content-auto rounded-xl border transition-colors ${
                             isFocused
                               ? "border-[var(--accent-border)] bg-[var(--accent-muted)]/35"
                               : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-default)]"
@@ -932,6 +954,7 @@ export function InspectWorkspace() {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                aria-expanded={isExpanded}
                                 onClick={() => toggleSliceExpanded(slice.slice_id)}
                                 className="whitespace-nowrap"
                               >

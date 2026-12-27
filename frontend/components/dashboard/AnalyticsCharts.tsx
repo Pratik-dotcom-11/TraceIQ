@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -98,7 +98,7 @@ function GlassChartTooltip({
   );
 }
 
-export function AnalyticsCharts({
+export const AnalyticsCharts = memo(function AnalyticsCharts({
   latencyTrend,
   stageLatencyBars,
   roleBreakdownBars,
@@ -135,7 +135,7 @@ export function AnalyticsCharts({
         </CardHeader>
         <CardContent className="pt-4">
           {latencyTrend.length === 0 ? (
-            <div className="flex h-60 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center">
+            <div className="flex h-52 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center sm:h-60">
               <p className="max-w-xs text-xs text-[var(--text-muted)]">
                 Run a live Search, Inspect, or Open request to chart backend execution latency.
               </p>
@@ -146,7 +146,7 @@ export function AnalyticsCharts({
               </Link>
             </div>
           ) : (
-            <div className="h-60 w-full">
+            <div className="h-52 w-full sm:h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={latencyTrend}
@@ -263,11 +263,11 @@ export function AnalyticsCharts({
               transition={{ duration: prefersReduced ? 0 : DURATION.fast, ease: EASE_OUT_EXPO }}
             >
               {activeBars.length === 0 ? (
-                <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)]">
+                <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)] sm:h-60">
                   No {barMode === "stage" ? "endpoint latency" : "role search"} records available yet.
                 </div>
               ) : (
-                <div className="h-60 w-full">
+                <div className="h-52 w-full sm:h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={activeBars}
@@ -326,11 +326,11 @@ export function AnalyticsCharts({
         </CardHeader>
         <CardContent className="pt-3">
           {totalOperations === 0 ? (
-            <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)]">
+            <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)] sm:h-60">
               Execute queries or page inspections to populate the operation breakdown.
             </div>
           ) : (
-            <div className="flex h-60 flex-col justify-between">
+            <div className="flex min-h-[13rem] flex-col justify-between sm:h-60">
               <div className="relative h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -389,4 +389,4 @@ export function AnalyticsCharts({
       </Card>
     </div>
   );
-}
+});

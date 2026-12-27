@@ -71,8 +71,8 @@
 
   /* Typography */
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #9fb0c7;
+  --text-muted: #8a99b0;
 
   /* Primary Accent — Electric Violet (#8B5CF6) */
   --accent: #8b5cf6;
@@ -164,8 +164,8 @@
   --border-strong: rgba(15, 23, 42, 0.24);
 
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-secondary: #3f4d61;
+  --text-muted: #526075;
 
   --accent: #7c3aed;
   --accent-hover: #6d28d9;
@@ -216,6 +216,7 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -278,6 +279,16 @@ h4 {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 128px;
+}
+
+.content-auto-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
 }
 
 /* -------------------------------------------------------------------------- */

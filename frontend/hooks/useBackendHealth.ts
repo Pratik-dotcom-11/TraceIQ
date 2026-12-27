@@ -1,6 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { fetchBackendHealth, fetchBackendStatus } from "@/lib/api";
 import type { HealthResponse, StatusResponse } from "@/types/api";
 
@@ -13,8 +23,9 @@ export interface BackendState {
   refresh: () => void;
 }
 
-export function useBackendHealth(): BackendState {
-  const [tick, setTick] = useState(0);
+const BackendHealthContext = createContext<BackendState | null>(null);
+
+function useBackendHealthSource(): BackendState {
   const [state, setState] = useState<Omit<BackendState, "refresh">>({
     status: "loading",
     health: null,
@@ -23,19 +34,35 @@ export function useBackendHealth(): BackendState {
     lastChecked: null,
   });
 
-  const refresh = useCallback(() => {
-    setState((prev) => ({ ...prev, status: "loading", error: null }));
-    setTick((n) => n + 1);
-  }, []);
+  const controllerRef = useRef<AbortController | null>(null);
+  const lastFetchedAtRef = useRef<number>(0);
+  const inFlightRef = useRef<boolean>(false);
 
-  useEffect(() => {
+  const runCheck = useCallback((force = false) => {
+    const now = Date.now();
+    if (!force && inFlightRef.current) return;
+    if (!force && lastFetchedAtRef.current > 0 && now - lastFetchedAtRef.current < 15_000) {
+      return;
+    }
+
+    controllerRef.current?.abort();
     const controller = new AbortController();
+    controllerRef.current = controller;
+    inFlightRef.current = true;
+
+    setState((prev) => ({
+      ...prev,
+      status: prev.health ? prev.status : "loading",
+      error: null,
+    }));
 
     Promise.all([
       fetchBackendHealth(controller.signal),
       fetchBackendStatus(controller.signal).catch(() => null),
     ])
       .then(([health, systemStatus]) => {
+        if (controller.signal.aborted) return;
+        lastFetchedAtRef.current = Date.now();
         setState({
           status: "online",
           health,
@@ -46,6 +73,7 @@ export function useBackendHealth(): BackendState {
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
+        lastFetchedAtRef.current = Date.now();
         const message =
           err instanceof Error ? err.message : "Unable to reach backend API.";
         setState({
@@ -55,12 +83,39 @@ export function useBackendHealth(): BackendState {
           error: message,
           lastChecked: new Date().toISOString(),
         });
+      })
+      .finally(() => {
+        if (controllerRef.current === controller) {
+          inFlightRef.current = false;
+        }
       });
+  }, []);
 
+  useEffect(() => {
+    runCheck(false);
     return () => {
-      controller.abort();
+      controllerRef.current?.abort();
+      inFlightRef.current = false;
     };
-  }, [tick]);
+  }, [runCheck]);
 
-  return { ...state, refresh };
+  const refresh = useCallback(() => {
+    setState((prev) => ({ ...prev, status: "loading", error: null }));
+    runCheck(true);
+  }, [runCheck]);
+
+  return useMemo(() => ({ ...state, refresh }), [state, refresh]);
+}
+
+export function BackendHealthProvider({ children }: { children: ReactNode }) {
+  const value = useBackendHealthSource();
+  return createElement(BackendHealthContext.Provider, { value }, children);
+}
+
+export function useBackendHealth(): BackendState {
+  const ctx = useContext(BackendHealthContext);
+  if (!ctx) {
+    throw new Error("useBackendHealth must be used within a BackendHealthProvider");
+  }
+  return ctx;
 }

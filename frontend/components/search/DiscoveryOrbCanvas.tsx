@@ -7,11 +7,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type ErrorInfo,
   type ReactNode,
 } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { useThreeViewportState } from "@/hooks/useThreeViewportState";
 
 export type OrbState = "idle" | "searching" | "analyzing" | "completed" | "error";
 
@@ -82,33 +82,6 @@ const STATE_PALETTES: Record<
     scale: 0.94,
   },
 };
-
-/* -------------------------------------------------------------------------- */
-/* Capability Probe — Software WebGL & Hardware Detection                      */
-/* -------------------------------------------------------------------------- */
-interface GlCapability {
-  supported: boolean;
-  isSoftwareGl: boolean;
-}
-
-function detectWebGlCapability(): GlCapability {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      (canvas.getContext("webgl2") as WebGL2RenderingContext | null) ||
-      (canvas.getContext("webgl") as WebGLRenderingContext | null);
-    if (!gl) return { supported: false, isSoftwareGl: true };
-
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return { supported: true, isSoftwareGl };
-  } catch {
-    return { supported: false, isSoftwareGl: true };
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* Procedural Radial Glow Texture (zero external 404s)                         */
@@ -183,10 +156,11 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-function StudioEnvironment() {
+function StudioEnvironment({ enabled }: { enabled: boolean }) {
   const { gl, scene } = useThree();
 
   useEffect(() => {
+    if (!enabled) return;
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const envTarget = pmrem.fromScene(room, 0.04);
@@ -198,7 +172,7 @@ function StudioEnvironment() {
       envTarget.dispose();
       scene.environment = null;
     };
-  }, [gl, scene]);
+  }, [enabled, gl, scene]);
 
   return null;
 }
@@ -207,10 +181,16 @@ function DiscoveryOrbScene({
   orbState,
   pointerRef,
   reducedMotion,
+  isMobile,
+  isSoftwareGl,
+  isPaused,
 }: {
   orbState: OrbState;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
+  isMobile: boolean;
+  isSoftwareGl: boolean;
+  isPaused: boolean;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const latticeRef = useRef<THREE.LineSegments>(null);
@@ -218,14 +198,15 @@ function DiscoveryOrbScene({
   const ring2Ref = useRef<THREE.Group>(null);
   const nodesRef = useRef<THREE.Points>(null);
   const linkMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const ring1MatRef = useRef<THREE.MeshPhysicalMaterial>(null);
-  const ring2MatRef = useRef<THREE.MeshPhysicalMaterial>(null);
-  const nucleusMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const ring1MatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const ring2MatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const nucleusMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const coronaMatRef = useRef<THREE.SpriteMaterial>(null);
   const nodesMatRef = useRef<THREE.PointsMaterial>(null);
   const latticeMatRef = useRef<THREE.LineBasicMaterial>(null);
   const speedRef = useRef(0.72);
   const spinRef = useRef(0);
+  const floatClockRef = useRef(0);
 
   const { camera } = useThree();
   const glowTexture = useMemo(() => createOrbGlowTexture(), []);
@@ -250,7 +231,7 @@ function DiscoveryOrbScene({
   );
 
   const { nodeGeo, linkGeo, wireGeo } = useMemo(() => {
-    const NODE_COUNT = 72;
+    const NODE_COUNT = isMobile ? 36 : 68;
     const positions = new Float32Array(NODE_COUNT * 3);
     const pts: THREE.Vector3[] = [];
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -275,10 +256,10 @@ function DiscoveryOrbScene({
     nGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
 
     const linkPositions: number[] = [];
-    const threshold = 0.96;
+    const threshold = isMobile ? 1.2 : 0.96;
     for (let i = 0; i < pts.length; i++) {
       let connections = 0;
-      for (let j = i + 1; j < pts.length && connections < 4; j++) {
+      for (let j = i + 1; j < pts.length && connections < (isMobile ? 3 : 4); j++) {
         if (pts[i].distanceTo(pts[j]) < threshold) {
           linkPositions.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
           connections++;
@@ -294,7 +275,7 @@ function DiscoveryOrbScene({
     ico.dispose();
 
     return { nodeGeo: nGeo, linkGeo: lGeo, wireGeo: wGeo };
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     return () => {
@@ -306,12 +287,13 @@ function DiscoveryOrbScene({
     };
   }, [glowTexture, coreMaterial, nodeGeo, linkGeo, wireGeo]);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
+    if (isPaused) return;
     const delta = Math.min(rawDelta, 0.05);
-    const elapsed = state.clock.getElapsedTime();
     const cfg = STATE_PALETTES[orbState];
-    const motionScale = reducedMotion ? 0.14 : 1.0;
+    const motionScale = reducedMotion ? 0.1 : 1.0;
 
+    floatClockRef.current += delta * motionScale;
     speedRef.current = THREE.MathUtils.damp(speedRef.current, cfg.speed, 4.0, delta);
     const activeSpeed = speedRef.current * motionScale;
     spinRef.current += delta * 0.24 * activeSpeed;
@@ -370,7 +352,7 @@ function DiscoveryOrbScene({
       const targetRotX = -pointerRef.current.y * 0.24 + errorTilt;
       rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, targetRotY, 4.0, delta);
       rootRef.current.rotation.x = THREE.MathUtils.damp(rootRef.current.rotation.x, targetRotX, 4.0, delta);
-      rootRef.current.position.y = Math.sin(elapsed * 0.9 * motionScale) * 0.06;
+      rootRef.current.position.y = Math.sin(floatClockRef.current * 0.9) * 0.06;
     }
 
     if (latticeRef.current) {
@@ -387,36 +369,39 @@ function DiscoveryOrbScene({
       nodesRef.current.rotation.y += delta * 0.16 * activeSpeed;
     }
 
-    _vecA.set(pointerRef.current.x * 0.32, pointerRef.current.y * 0.24, 5.4);
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, _vecA.x, 3.0, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, _vecA.y, 3.0, delta);
-    _vecB.set(0, 0, 0);
-    camera.lookAt(_vecB);
+    if (!isMobile) {
+      _vecA.set(pointerRef.current.x * 0.32, pointerRef.current.y * 0.24, 5.4);
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, _vecA.x, 3.0, delta);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, _vecA.y, 3.0, delta);
+      _vecB.set(0, 0, 0);
+      camera.lookAt(_vecB);
+    }
   });
+
+  const torusSegs = isMobile ? 56 : 88;
+  const sphereSegs = isMobile ? 18 : 26;
 
   return (
     <>
-      <StudioEnvironment />
-      <hemisphereLight args={["#C4B5FD", "#0A0F1A", 0.7]} />
+      <StudioEnvironment enabled={!isMobile && !isSoftwareGl} />
+      <hemisphereLight args={["#C4B5FD", "#0A0F1A", 0.85]} />
       <directionalLight position={[4, 4, 4]} intensity={2.0} color="#A78BFA" />
-      <directionalLight position={[-4, -2, 3]} intensity={1.6} color="#22D3EE" />
-      <pointLight position={[0, 0, 0]} intensity={2.4} distance={6} color="#8B5CF6" />
+      {!isMobile && <directionalLight position={[-4, -2, 3]} intensity={1.5} color="#22D3EE" />}
 
       <group ref={rootRef}>
         <mesh material={coreMaterial}>
-          <icosahedronGeometry args={[0.88, 3]} />
+          <icosahedronGeometry args={[0.88, isMobile ? 2 : 3]} />
         </mesh>
 
         <mesh>
-          <sphereGeometry args={[0.4, 28, 28]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[0.4, sphereSegs, sphereSegs]} />
+          <meshStandardMaterial
             ref={nucleusMatRef}
             color="#0D1220"
             emissive="#6366F1"
-            emissiveIntensity={0.95}
-            metalness={0.9}
-            roughness={0.18}
-            clearcoat={1}
+            emissiveIntensity={1.0}
+            metalness={0.84}
+            roughness={0.22}
           />
         </mesh>
 
@@ -427,7 +412,7 @@ function DiscoveryOrbScene({
         <points ref={nodesRef} geometry={nodeGeo}>
           <pointsMaterial
             ref={nodesMatRef}
-            size={0.12}
+            size={isMobile ? 0.135 : 0.12}
             map={glowTexture}
             color="#06B6D4"
             transparent
@@ -451,36 +436,36 @@ function DiscoveryOrbScene({
 
         <group ref={ring1Ref} rotation={[Math.PI / 2.6, 0.35, 0]}>
           <mesh>
-            <torusGeometry args={[1.88, 0.014, 14, 100]} />
-            <meshPhysicalMaterial
+            <torusGeometry args={[1.88, 0.014, 10, torusSegs]} />
+            <meshStandardMaterial
               ref={ring1MatRef}
               color="#06B6D4"
               emissive="#06B6D4"
-              emissiveIntensity={0.9}
-              metalness={0.85}
-              roughness={0.2}
+              emissiveIntensity={0.95}
+              metalness={0.82}
+              roughness={0.22}
             />
           </mesh>
           <mesh position={[1.88, 0, 0]}>
-            <sphereGeometry args={[0.055, 14, 14]} />
+            <sphereGeometry args={[0.055, 10, 10]} />
             <meshBasicMaterial color="#E0F2FE" />
           </mesh>
         </group>
 
         <group ref={ring2Ref} rotation={[Math.PI / 3.1, -0.78, 0.48]}>
           <mesh>
-            <torusGeometry args={[2.14, 0.011, 14, 100]} />
-            <meshPhysicalMaterial
+            <torusGeometry args={[2.14, 0.011, 10, torusSegs]} />
+            <meshStandardMaterial
               ref={ring2MatRef}
               color="#8B5CF6"
               emissive="#8B5CF6"
-              emissiveIntensity={0.95}
-              metalness={0.88}
-              roughness={0.22}
+              emissiveIntensity={1.0}
+              metalness={0.84}
+              roughness={0.24}
             />
           </mesh>
           <mesh position={[-2.14, 0, 0]}>
-            <sphereGeometry args={[0.048, 14, 14]} />
+            <sphereGeometry args={[0.048, 10, 10]} />
             <meshBasicMaterial color="#EDE9FE" />
           </mesh>
         </group>
@@ -491,7 +476,7 @@ function DiscoveryOrbScene({
             map={glowTexture}
             color="#8B5CF6"
             transparent
-            opacity={0.22}
+            opacity={0.24}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -502,16 +487,16 @@ function DiscoveryOrbScene({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Graceful SVG Fallback matching current OrbState                             */
+/* Graceful Static SVG Fallback matching current OrbState                      */
 /* -------------------------------------------------------------------------- */
-function DiscoveryOrbFallback({ orbState }: { orbState: OrbState }) {
+export function DiscoveryOrbFallback({ orbState = "idle" }: { orbState?: OrbState }) {
   const palette = STATE_PALETTES[orbState];
 
   return (
     <div className="relative flex h-full w-full items-center justify-center">
       <div
         aria-hidden="true"
-        className="h-36 w-36 rounded-full opacity-35 blur-2xl transition-colors duration-300"
+        className="h-36 w-36 rounded-full opacity-35 transition-colors duration-300"
         style={{
           background: `radial-gradient(circle, ${palette.primary} 0%, ${palette.secondary} 55%, transparent 75%)`,
         }}
@@ -559,7 +544,7 @@ class OrbErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch() {
     // Degrade silently to SVG orb fallback
   }
 
@@ -570,22 +555,14 @@ class OrbErrorBoundary extends Component<
 }
 
 export function DiscoveryOrbCanvas({ state }: { state: OrbState }) {
-  const [capability, setCapability] = useState<GlCapability | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { capability, reducedMotion, isMobile, isPaused } =
+    useThreeViewportState(containerRef);
   const [contextLost, setContextLost] = useState(false);
   const pointerRef = useRef({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setCapability(detectWebGlCapability());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (isMobile || reducedMotion) return;
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -613,10 +590,11 @@ export function DiscoveryOrbCanvas({ state }: { state: OrbState }) {
         className="relative h-full w-full"
       >
         <Canvas
+          frameloop={isPaused ? "demand" : "always"}
           camera={{ position: [0, 0, 5.4], fov: 44, near: 0.1, far: 30 }}
-          dpr={capability.isSoftwareGl ? 1 : [1, 2]}
+          dpr={capability.isSoftwareGl ? 1 : isMobile ? [1, 1.5] : [1, 2]}
           gl={{
-            antialias: !capability.isSoftwareGl,
+            antialias: !capability.isSoftwareGl && !isMobile,
             alpha: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
@@ -635,6 +613,9 @@ export function DiscoveryOrbCanvas({ state }: { state: OrbState }) {
             orbState={state}
             pointerRef={pointerRef}
             reducedMotion={reducedMotion}
+            isMobile={isMobile}
+            isSoftwareGl={capability.isSoftwareGl}
+            isPaused={isPaused}
           />
         </Canvas>
       </div>

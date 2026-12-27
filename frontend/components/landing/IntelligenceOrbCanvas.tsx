@@ -7,14 +7,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type ErrorInfo,
   type ReactNode,
 } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { useThreeViewportState } from "@/hooks/useThreeViewportState";
 
 /* -------------------------------------------------------------------------- */
 /* Reusable Math Helpers (zero GC inside render loop)                          */
@@ -25,33 +22,6 @@ const _colorViolet = new THREE.Color("#8B5CF6");
 const _colorIndigo = new THREE.Color("#6366F1");
 const _colorCyan = new THREE.Color("#06B6D4");
 const _colorLight = new THREE.Color("#E0E7FF");
-
-/* -------------------------------------------------------------------------- */
-/* Capability Probe — Software WebGL & Hardware Detection                      */
-/* -------------------------------------------------------------------------- */
-interface GlCapability {
-  supported: boolean;
-  isSoftwareGl: boolean;
-}
-
-function detectWebGlCapability(): GlCapability {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      (canvas.getContext("webgl2") as WebGL2RenderingContext | null) ||
-      (canvas.getContext("webgl") as WebGLRenderingContext | null);
-    if (!gl) return { supported: false, isSoftwareGl: true };
-
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return { supported: true, isSoftwareGl };
-  } catch {
-    return { supported: false, isSoftwareGl: true };
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* Procedural Radial Glow Texture (zero external assets / 404s)                */
@@ -123,8 +93,8 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
     vec3 baseCol = mix(uIndigo, uViolet, swirl);
     vec3 glowCol = mix(baseCol, uCyan, fresnel * 0.85 + energy * 0.25);
 
-    float alpha = 0.34 + fresnel * 0.62;
-    gl_FragColor = vec4(glowCol * (0.85 + fresnel * 1.35), alpha);
+    float alpha = 0.36 + fresnel * 0.62;
+    gl_FragColor = vec4(glowCol * (0.95 + fresnel * 1.45), alpha);
   }
 `;
 
@@ -149,63 +119,21 @@ const HALO_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
 
   void main() {
-    float intensity = pow(max(0.68 - dot(normalize(vNormal), normalize(vViewDir)), 0.0), 3.1);
+    float intensity = pow(max(0.68 - dot(normalize(vNormal), normalize(vViewDir)), 0.0), 3.0);
     float shift = 0.5 + 0.5 * sin(uTime * 0.55);
     vec3 col = mix(uViolet, uCyan, shift * 0.65);
-    gl_FragColor = vec4(col, intensity * 0.52);
+    gl_FragColor = vec4(col, intensity * 0.58);
   }
 `;
 
 /* -------------------------------------------------------------------------- */
-/* Hardware GPU Bloom Pipeline (skipped automatically on software WebGL)       */
+/* Studio RoomEnvironment (desktop hardware GPU only)                          */
 /* -------------------------------------------------------------------------- */
-function BloomEffect({ enabled }: { enabled: boolean }) {
-  const { gl, scene, camera, size } = useThree();
-  const composerRef = useRef<EffectComposer | null>(null);
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    const composer = new EffectComposer(gl);
-    const renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
-
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, Math.floor(size.width / 2)), Math.max(1, Math.floor(size.height / 2))),
-      0.58,
-      0.55,
-      0.62,
-    );
-    composer.addPass(bloomPass);
-    composerRef.current = composer;
-
-    return () => {
-      composer.dispose();
-      composerRef.current = null;
-    };
-  }, [enabled, gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!enabled || !composerRef.current) return;
-    composerRef.current.setSize(size.width, size.height);
-  }, [enabled, size.width, size.height]);
-
-  useFrame(() => {
-    if (enabled && composerRef.current) {
-      composerRef.current.render();
-    }
-  }, 1);
-
-  return null;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Studio RoomEnvironment for crisp metallic orbital ring reflections          */
-/* -------------------------------------------------------------------------- */
-function StudioEnvironment() {
+function StudioEnvironment({ enabled }: { enabled: boolean }) {
   const { gl, scene } = useThree();
 
   useEffect(() => {
+    if (!enabled) return;
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const envTarget = pmrem.fromScene(room, 0.04);
@@ -217,22 +145,26 @@ function StudioEnvironment() {
       envTarget.dispose();
       scene.environment = null;
     };
-  }, [gl, scene]);
+  }, [enabled, gl, scene]);
 
   return null;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Composite Procedural 3D AI Intelligence Orb                                 */
+/* Composite Procedural 3D AI Intelligence Orb (zero postprocessing overhead)  */
 /* -------------------------------------------------------------------------- */
 function IntelligenceOrbScene({
   pointerRef,
   reducedMotion,
+  isMobile,
   isSoftwareGl,
+  isPaused,
 }: {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
+  isMobile: boolean;
   isSoftwareGl: boolean;
+  isPaused: boolean;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const latticeRef = useRef<THREE.LineSegments>(null);
@@ -244,6 +176,7 @@ function IntelligenceOrbScene({
   const { camera } = useThree();
 
   const glowTexture = useMemo(() => createGlowSpriteTexture(), []);
+  const simTimeRef = useRef(0);
 
   // 1. Custom shader materials (inner core + outer halo)
   const coreMaterial = useMemo(
@@ -282,9 +215,9 @@ function IntelligenceOrbScene({
     [],
   );
 
-  // 2. Interconnected Fibonacci neural node sphere + edges
+  // 2. Interconnected Fibonacci neural node sphere + edges (scaled on mobile)
   const { nodeGeo, linkGeo, dustGeo, ringSatellites } = useMemo(() => {
-    const NODE_COUNT = 96;
+    const NODE_COUNT = isMobile ? 44 : 84;
     const positions = new Float32Array(NODE_COUNT * 3);
     const colors = new Float32Array(NODE_COUNT * 3);
     const pts: THREE.Vector3[] = [];
@@ -317,14 +250,13 @@ function IntelligenceOrbScene({
     nGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     nGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-    // Build neural link segments connecting nearby nodes
     const linkPositions: number[] = [];
     const linkColors: number[] = [];
-    const threshold = 0.95;
+    const threshold = isMobile ? 1.24 : 0.98;
 
     for (let i = 0; i < pts.length; i++) {
       let connections = 0;
-      for (let j = i + 1; j < pts.length && connections < 4; j++) {
+      for (let j = i + 1; j < pts.length && connections < (isMobile ? 3 : 4); j++) {
         const dist = pts[i].distanceTo(pts[j]);
         if (dist < threshold) {
           linkPositions.push(pts[i].x, pts[i].y, pts[i].z, pts[j].x, pts[j].y, pts[j].z);
@@ -340,8 +272,7 @@ function IntelligenceOrbScene({
     lGeo.setAttribute("position", new THREE.Float32BufferAttribute(linkPositions, 3));
     lGeo.setAttribute("color", new THREE.Float32BufferAttribute(linkColors, 3));
 
-    // Ambient floating data dust cloud
-    const DUST_COUNT = 220;
+    const DUST_COUNT = isMobile ? 70 : 180;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     for (let i = 0; i < DUST_COUNT; i++) {
@@ -373,17 +304,15 @@ function IntelligenceOrbScene({
     ];
 
     return { nodeGeo: nGeo, linkGeo: lGeo, dustGeo: dGeo, ringSatellites: satellites };
-  }, []);
+  }, [isMobile]);
 
-  // Geodesic wireframe core cage
   const wireGeo = useMemo(() => {
-    const ico = new THREE.IcosahedronGeometry(1.18, 2);
+    const ico = new THREE.IcosahedronGeometry(1.18, isMobile ? 1 : 2);
     const edges = new THREE.EdgesGeometry(ico);
     ico.dispose();
     return edges;
-  }, []);
+  }, [isMobile]);
 
-  // Dispose procedural GPU resources cleanly on unmount
   useEffect(() => {
     return () => {
       glowTexture.dispose();
@@ -396,18 +325,21 @@ function IntelligenceOrbScene({
     };
   }, [glowTexture, coreMaterial, haloMaterial, nodeGeo, linkGeo, dustGeo, wireGeo]);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
+    if (isPaused) return;
     const delta = Math.min(rawDelta, 0.05);
-    const elapsed = state.clock.getElapsedTime();
-    const speed = reducedMotion ? 0.12 : 1.0;
+    const speed = reducedMotion ? 0.08 : 1.0;
+    simTimeRef.current += delta * speed;
+    const elapsed = simTimeRef.current;
 
-    coreMaterial.uniforms.uTime.value = elapsed * speed;
-    haloMaterial.uniforms.uTime.value = elapsed * speed;
+    coreMaterial.uniforms.uTime.value = elapsed;
+    haloMaterial.uniforms.uTime.value = elapsed;
 
-    // Smooth pointer-driven rotation on root orb group
     if (rootRef.current) {
-      const targetRotY = pointerRef.current.x * 0.42 + elapsed * 0.14 * speed;
-      const targetRotX = -pointerRef.current.y * 0.28 + Math.sin(elapsed * 0.35 * speed) * 0.08;
+      const pointerScale = isMobile ? 0.16 : 1.0;
+      const targetRotY = pointerRef.current.x * 0.42 * pointerScale + elapsed * 0.14;
+      const targetRotX =
+        -pointerRef.current.y * 0.28 * pointerScale + Math.sin(elapsed * 0.35) * 0.08;
       rootRef.current.rotation.y = THREE.MathUtils.damp(
         rootRef.current.rotation.y,
         targetRotY,
@@ -420,16 +352,13 @@ function IntelligenceOrbScene({
         3.2,
         delta,
       );
-      rootRef.current.position.y = Math.sin(elapsed * 0.7 * speed) * 0.09;
+      rootRef.current.position.y = Math.sin(elapsed * 0.7) * 0.09;
     }
 
-    // Counter-rotating geodesic lattice
     if (latticeRef.current) {
       latticeRef.current.rotation.y -= delta * 0.18 * speed;
       latticeRef.current.rotation.z += delta * 0.09 * speed;
     }
-
-    // Orbital ring choreography
     if (ring1Ref.current) {
       ring1Ref.current.rotation.z += delta * 0.28 * speed;
     }
@@ -439,8 +368,6 @@ function IntelligenceOrbScene({
     if (ring3Ref.current) {
       ring3Ref.current.rotation.z += delta * 0.14 * speed;
     }
-
-    // Gentle drift of outer nodes & data dust
     if (nodesRef.current) {
       nodesRef.current.rotation.y += delta * 0.08 * speed;
     }
@@ -449,53 +376,57 @@ function IntelligenceOrbScene({
       dustRef.current.rotation.x += delta * 0.015 * speed;
     }
 
-    // Subtle interactive camera parallax
-    _vecA.set(pointerRef.current.x * 0.55, pointerRef.current.y * 0.38, 6.4);
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, _vecA.x, 2.4, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, _vecA.y, 2.4, delta);
-    _vecB.set(0, 0, 0);
-    camera.lookAt(_vecB);
+    if (!isMobile) {
+      _vecA.set(pointerRef.current.x * 0.55, pointerRef.current.y * 0.38, 6.4);
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, _vecA.x, 2.4, delta);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, _vecA.y, 2.4, delta);
+      _vecB.set(0, 0, 0);
+      camera.lookAt(_vecB);
+    }
   });
+
+  const torusSegs = isMobile ? 64 : 112;
+  const sphereSegs = isMobile ? 22 : 36;
 
   return (
     <>
-      <StudioEnvironment />
+      <StudioEnvironment enabled={!isMobile && !isSoftwareGl} />
       <fogExp2 attach="fog" args={["#080B14", 0.065]} />
 
-      {/* Three-point Violet + Cyan Lighting Rig */}
-      <hemisphereLight args={["#C4B5FD", "#0A0F1A", 0.65]} />
-      <directionalLight position={[5, 4, 5]} intensity={2.1} color="#A78BFA" />
-      <directionalLight position={[-5, -2, 3]} intensity={1.8} color="#22D3EE" />
-      <pointLight position={[0, 0, 0]} intensity={2.6} distance={7} color="#8B5CF6" />
+      {/* Lean Violet + Cyan Lighting Rig */}
+      <hemisphereLight args={["#C4B5FD", "#0A0F1A", 0.85]} />
+      <directionalLight position={[5, 4, 5]} intensity={2.2} color="#A78BFA" />
+      {!isMobile && (
+        <directionalLight position={[-5, -2, 3]} intensity={1.7} color="#22D3EE" />
+      )}
 
-      <group ref={rootRef} scale={1.0}>
+      <group ref={rootRef} scale={isMobile ? 0.94 : 1.0}>
         {/* 1. Inner pulsing plasma core */}
         <mesh material={coreMaterial}>
-          <icosahedronGeometry args={[0.92, 4]} />
+          <icosahedronGeometry args={[0.92, isMobile ? 2 : 3]} />
         </mesh>
 
         {/* 2. Solid metallic core nucleus anchor */}
         <mesh>
-          <sphereGeometry args={[0.42, 32, 32]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[0.42, sphereSegs, sphereSegs]} />
+          <meshStandardMaterial
             color="#0D1220"
             emissive="#6366F1"
-            emissiveIntensity={0.85}
-            metalness={0.92}
-            roughness={0.18}
-            clearcoat={1}
+            emissiveIntensity={1.05}
+            metalness={0.85}
+            roughness={0.22}
           />
         </mesh>
 
         {/* 3. Counter-rotating geodesic wireframe cage */}
         <lineSegments ref={latticeRef} geometry={wireGeo}>
-          <lineBasicMaterial color="#A78BFA" transparent opacity={0.34} />
+          <lineBasicMaterial color="#A78BFA" transparent opacity={0.36} />
         </lineSegments>
 
         {/* 4. Interconnected neural nodes + link edges */}
         <points ref={nodesRef} geometry={nodeGeo}>
           <pointsMaterial
-            size={0.12}
+            size={isMobile ? 0.14 : 0.13}
             map={glowTexture}
             vertexColors
             transparent
@@ -509,7 +440,7 @@ function IntelligenceOrbScene({
           <lineBasicMaterial
             vertexColors
             transparent
-            opacity={0.32}
+            opacity={0.34}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -518,21 +449,25 @@ function IntelligenceOrbScene({
         {/* 5. Orbital Ring 1 — Cyan precision torus + orbiting satellites */}
         <group ref={ring1Ref} rotation={[Math.PI / 2.65, 0.35, 0]}>
           <mesh>
-            <torusGeometry args={[2.08, 0.014, 16, 128]} />
-            <meshPhysicalMaterial
+            <torusGeometry args={[2.08, 0.015, 12, torusSegs]} />
+            <meshStandardMaterial
               color="#06B6D4"
               emissive="#06B6D4"
-              emissiveIntensity={0.9}
-              metalness={0.88}
-              roughness={0.18}
+              emissiveIntensity={1.05}
+              metalness={0.82}
+              roughness={0.2}
             />
           </mesh>
           {ringSatellites.slice(0, 2).map((sat, idx) => (
             <mesh
               key={idx}
-              position={[Math.cos(sat.angle) * sat.ringRadius, Math.sin(sat.angle) * sat.ringRadius, 0]}
+              position={[
+                Math.cos(sat.angle) * sat.ringRadius,
+                Math.sin(sat.angle) * sat.ringRadius,
+                0,
+              ]}
             >
-              <sphereGeometry args={[0.055, 16, 16]} />
+              <sphereGeometry args={[0.055, 12, 12]} />
               <meshBasicMaterial color={sat.color} />
             </mesh>
           ))}
@@ -541,17 +476,17 @@ function IntelligenceOrbScene({
         {/* 6. Orbital Ring 2 — Violet inclined torus */}
         <group ref={ring2Ref} rotation={[Math.PI / 3.2, -0.82, 0.5]}>
           <mesh>
-            <torusGeometry args={[2.38, 0.012, 16, 128]} />
-            <meshPhysicalMaterial
+            <torusGeometry args={[2.38, 0.013, 12, torusSegs]} />
+            <meshStandardMaterial
               color="#8B5CF6"
               emissive="#8B5CF6"
-              emissiveIntensity={0.95}
-              metalness={0.9}
-              roughness={0.2}
+              emissiveIntensity={1.1}
+              metalness={0.84}
+              roughness={0.22}
             />
           </mesh>
           <mesh position={[Math.cos(1.5) * 2.38, Math.sin(1.5) * 2.38, 0]}>
-            <sphereGeometry args={[0.052, 16, 16]} />
+            <sphereGeometry args={[0.052, 12, 12]} />
             <meshBasicMaterial color="#C4B5FD" />
           </mesh>
         </group>
@@ -559,65 +494,72 @@ function IntelligenceOrbScene({
         {/* 7. Orbital Ring 3 — Outer delicate halo ring */}
         <group ref={ring3Ref} rotation={[-Math.PI / 2.2, 0.2, 0.9]}>
           <mesh>
-            <torusGeometry args={[2.68, 0.008, 12, 128]} />
+            <torusGeometry args={[2.68, 0.008, 10, torusSegs]} />
             <meshStandardMaterial
               color="#94A3B8"
               emissive="#06B6D4"
-              emissiveIntensity={0.38}
-              metalness={0.85}
+              emissiveIntensity={0.48}
+              metalness={0.8}
               roughness={0.35}
               transparent
-              opacity={0.58}
+              opacity={0.6}
             />
           </mesh>
           <mesh position={[Math.cos(2.9) * 2.68, Math.sin(2.9) * 2.68, 0]}>
-            <sphereGeometry args={[0.045, 16, 16]} />
+            <sphereGeometry args={[0.045, 12, 12]} />
             <meshBasicMaterial color="#22D3EE" />
           </mesh>
         </group>
 
         {/* 8. Outer Fresnel Volumetric Halo Shell */}
         <mesh material={haloMaterial} scale={1.18}>
-          <sphereGeometry args={[1.65, 48, 48]} />
+          <sphereGeometry args={[1.65, sphereSegs, sphereSegs]} />
         </mesh>
 
         {/* 9. Floating Ambient Data Particle Field */}
         <points ref={dustRef} geometry={dustGeo}>
           <pointsMaterial
-            size={0.055}
+            size={isMobile ? 0.065 : 0.055}
             map={glowTexture}
             vertexColors
             transparent
-            opacity={0.68}
+            opacity={0.72}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
             sizeAttenuation
           />
         </points>
 
-        {/* Soft volumetric center corona sprite */}
-        <sprite scale={[5.6, 5.6, 1]}>
+        {/* Soft volumetric additive bloom sprites (replaces heavy EffectComposer pass) */}
+        <sprite scale={[5.8, 5.8, 1]}>
           <spriteMaterial
             map={glowTexture}
             color="#8B5CF6"
             transparent
-            opacity={0.22}
+            opacity={0.28}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+        <sprite scale={[3.4, 3.4, 1]}>
+          <spriteMaterial
+            map={glowTexture}
+            color="#06B6D4"
+            transparent
+            opacity={0.18}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
         </sprite>
       </group>
-
-      {/* Hardware-GPU selective bloom pass */}
-      <BloomEffect enabled={!isSoftwareGl} />
     </>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Graceful Static / SVG Fallback for non-WebGL or Context-Lost devices        */
+/* Graceful Static / SVG Fallback for non-WebGL or Reduced-Motion devices      */
 /* -------------------------------------------------------------------------- */
-function OrbFallback() {
+export function OrbFallback() {
   return (
     <div
       aria-label="TraceIQ AI intelligence orb visual"
@@ -625,7 +567,7 @@ function OrbFallback() {
     >
       <div
         aria-hidden="true"
-        className="absolute h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.38)_0%,rgba(6,182,212,0.18)_48%,transparent_72%)] blur-2xl"
+        className="absolute h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.34)_0%,rgba(6,182,212,0.16)_48%,transparent_72%)] sm:h-72 sm:w-72"
       />
       <svg
         viewBox="0 0 360 360"
@@ -713,7 +655,7 @@ class OrbErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch() {
     // Gracefully degrade to static orbital visual
   }
 
@@ -727,17 +669,14 @@ class OrbErrorBoundary extends Component<
 /* Public Export — Isolated Mount Wrapper                                      */
 /* -------------------------------------------------------------------------- */
 export function IntelligenceOrbCanvas() {
-  const [capability, setCapability] = useState<GlCapability | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { capability, reducedMotion, isMobile, isPaused } =
+    useThreeViewportState(containerRef);
   const [contextLost, setContextLost] = useState(false);
   const pointerRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    setCapability(detectWebGlCapability());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
+    if (isMobile || reducedMotion) return;
 
     const onPointerMove = (event: PointerEvent) => {
       const nx = (event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
@@ -748,10 +687,9 @@ export function IntelligenceOrbCanvas() {
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     return () => {
-      mq.removeEventListener("change", onChange);
       window.removeEventListener("pointermove", onPointerMove);
     };
-  }, []);
+  }, [isMobile, reducedMotion]);
 
   if (!capability || !capability.supported || contextLost) {
     return <OrbFallback />;
@@ -759,12 +697,17 @@ export function IntelligenceOrbCanvas() {
 
   return (
     <OrbErrorBoundary fallback={<OrbFallback />}>
-      <div className="relative h-full w-full" aria-label="Interactive 3D AI intelligence orb">
+      <div
+        ref={containerRef}
+        className="relative h-full w-full"
+        aria-label="Interactive 3D AI intelligence orb"
+      >
         <Canvas
+          frameloop={isPaused ? "demand" : "always"}
           camera={{ position: [0, 0, 6.4], fov: 44, near: 0.1, far: 40 }}
-          dpr={capability.isSoftwareGl ? 1 : [1, 2]}
+          dpr={capability.isSoftwareGl ? 1 : isMobile ? [1, 1.5] : [1, 2]}
           gl={{
-            antialias: !capability.isSoftwareGl,
+            antialias: !capability.isSoftwareGl && !isMobile,
             alpha: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
@@ -782,7 +725,9 @@ export function IntelligenceOrbCanvas() {
           <IntelligenceOrbScene
             pointerRef={pointerRef}
             reducedMotion={reducedMotion}
+            isMobile={isMobile}
             isSoftwareGl={capability.isSoftwareGl}
+            isPaused={isPaused}
           />
         </Canvas>
       </div>

@@ -91,6 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <TopNav
           onOpenMobile={() => setMobileOpen(true)}
+          mobileOpen={mobileOpen}
           sidebarCollapsed={collapsed}
           onToggleSidebar={toggleCollapsed}
           backend={backend}

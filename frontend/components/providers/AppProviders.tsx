@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import { HistoryProvider } from "@/components/providers/HistoryProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
+import { BackendHealthProvider } from "@/hooks/useBackendHealth";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <HistoryProvider>{children}</HistoryProvider>
+            <BackendHealthProvider>
+              <HistoryProvider>{children}</HistoryProvider>
+            </BackendHealthProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

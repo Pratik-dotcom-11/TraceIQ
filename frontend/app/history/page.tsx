@@ -11,7 +11,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
@@ -57,8 +57,11 @@ export default function HistoryPage() {
   const [remoteLoading, setRemoteLoading] = useState(false);
   const [remoteError, setRemoteError] = useState<ApiClientError | null>(null);
 
+  const loadInFlightRef = useRef(false);
+
   const loadRemote = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken || loadInFlightRef.current) return;
+    loadInFlightRef.current = true;
     setRemoteLoading(true);
     setRemoteError(null);
     try {
@@ -79,6 +82,7 @@ export default function HistoryPage() {
             }),
       );
     } finally {
+      loadInFlightRef.current = false;
       setRemoteLoading(false);
     }
   }, [accessToken]);
@@ -293,7 +297,7 @@ export default function HistoryPage() {
                     </TableHeader>
                     <TableBody>
                       {searchesToRender.map((entry) => (
-                        <TableRow key={entry.id}>
+                        <TableRow key={entry.id} className="content-auto-row">
                           <TableCell className="max-w-xs truncate font-medium text-[var(--text-primary)]">
                             {entry.query}
                           </TableCell>
@@ -402,7 +406,7 @@ export default function HistoryPage() {
                             : `/inspect?url=${encodeURIComponent(url)}`;
 
                         return (
-                          <TableRow key={item.id}>
+                          <TableRow key={item.id} className="content-auto-row">
                             <TableCell>
                               <span
                                 className={`font-mono text-xs font-medium ${

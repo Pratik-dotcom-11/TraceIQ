@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AnalyticsCharts,
   type BreakdownDatum,
@@ -170,8 +170,11 @@ export function CommandCenterDashboard() {
     );
   }, []);
 
+  const remoteInFlightRef = useRef(false);
+
   const loadRemoteHistory = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken || remoteInFlightRef.current) return;
+    remoteInFlightRef.current = true;
     setSyncingRemote(true);
     try {
       const [sResp, rResp] = await Promise.all([
@@ -185,6 +188,7 @@ export function CommandCenterDashboard() {
     } catch {
       // Keep local session records cleanly if remote history endpoint is unreachable.
     } finally {
+      remoteInFlightRef.current = false;
       setSyncingRemote(false);
     }
   }, [accessToken]);
@@ -631,7 +635,7 @@ export function CommandCenterDashboard() {
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+            <div className="flex min-h-[18px] flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
               <span className="font-medium text-[var(--accent-hover)]">
                 Intelligence Command Center
               </span>
@@ -907,7 +911,7 @@ export function CommandCenterDashboard() {
                         delay: idx * 0.035,
                         ease: EASE_OUT_EXPO,
                       }}
-                      className="relative pl-9 pb-4 last:pb-0"
+                      className="content-auto-row relative pb-4 pl-9 last:pb-0"
                     >
                       {idx < timelineEvents.length - 1 && (
                         <span

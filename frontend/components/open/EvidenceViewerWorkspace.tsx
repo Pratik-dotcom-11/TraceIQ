@@ -21,6 +21,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -129,7 +130,7 @@ function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
         <span>{chart.datasets.length} dataset(s)</span>
       </div>
 
-      <div className="h-72 w-full rounded-xl border border-[var(--border-subtle)] bg-[#080B14]/70 p-4">
+      <div className="h-56 w-full rounded-xl border border-[var(--border-subtle)] bg-[#080B14]/70 p-3 sm:h-72 sm:p-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 16, left: -4, bottom: 0 }}>
             <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
@@ -259,12 +260,18 @@ export function EvidenceViewerWorkspace() {
     [accessToken, recordOpen, router],
   );
 
+  const lastAutoOpenRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (initialUrl.trim().length >= 8 && initialSliceId.trim().length >= 2) {
-      setUrl(initialUrl);
-      setSliceId(initialSliceId);
-      void runOpen(initialUrl, initialSliceId, initialSnapshotId, initialHash, false, false);
-    }
+    const cleanUrl = initialUrl.trim();
+    const cleanSlice = initialSliceId.trim();
+    if (cleanUrl.length < 8 || cleanSlice.length < 2) return;
+    const key = `${cleanUrl}::${cleanSlice}::${initialSnapshotId}::${initialHash}`;
+    if (lastAutoOpenRef.current === key) return;
+    lastAutoOpenRef.current = key;
+    setUrl(initialUrl);
+    setSliceId(initialSliceId);
+    void runOpen(initialUrl, initialSliceId, initialSnapshotId, initialHash, false, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUrl, initialSliceId, initialSnapshotId, initialHash]);
 
@@ -518,7 +525,7 @@ export function EvidenceViewerWorkspace() {
                               </TableRow>
                             ) : (
                               data.rows.map((row, rIdx) => (
-                                <TableRow key={rIdx}>
+                                <TableRow key={rIdx} className="content-auto-row">
                                   {row.map((cell, cIdx) => (
                                     <TableCell key={cIdx} className="text-[var(--text-primary)]">
                                       {cell}
@@ -545,6 +552,7 @@ export function EvidenceViewerWorkspace() {
             <Card>
               <button
                 type="button"
+                aria-expanded={provenanceExpanded}
                 onClick={() => setProvenanceExpanded((v) => !v)}
                 className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left sm:p-6"
               >

@@ -30,6 +30,7 @@ import type { BackendState } from "@/hooks/useBackendHealth";
 
 interface TopNavProps {
   onOpenMobile: () => void;
+  mobileOpen?: boolean;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
   backend: BackendState;
@@ -46,6 +47,7 @@ function findGroupTitle(pathname: string): string | null {
 
 export function TopNav({
   onOpenMobile,
+  mobileOpen = false,
   sidebarCollapsed = false,
   onToggleSidebar,
   backend,
@@ -115,14 +117,16 @@ export function TopNav({
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/78 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/82 px-3 backdrop-blur-xl sm:gap-4 sm:px-6 lg:px-8">
         {/* Left: Drawer / Expand trigger + Breadcrumbs + Page Title */}
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           <Button
             variant="ghost"
             size="icon"
             onClick={onOpenMobile}
             aria-label="Open navigation menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation-drawer"
             className="lg:hidden"
           >
             <Menu className="h-4 w-4" />

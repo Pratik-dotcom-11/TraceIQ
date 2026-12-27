@@ -1,6 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
+import { memo } from "react";
 import {
   Bar,
   BarChart,
@@ -25,7 +26,7 @@ export interface ChartCardProps {
   emptyLabel?: string;
 }
 
-export function ChartCard({
+export const ChartCard = memo(function ChartCard({
   title,
   description,
   data,
@@ -42,11 +43,11 @@ export function ChartCard({
       </CardHeader>
       <CardContent className="pt-4">
         {data.length === 0 ? (
-          <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
+          <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)] sm:h-56">
             {emptyLabel}
           </div>
         ) : (
-          <div className="h-56 w-full">
+          <div className="h-48 w-full sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <defs>
@@ -96,4 +97,4 @@ export function ChartCard({
       </CardContent>
     </Card>
   );
-}
+});

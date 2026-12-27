@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -101,7 +101,12 @@ export default function BenchmarksPage() {
   const [judgeNotes, setJudgeNotes] = useState("");
   const [savingJudge, setSavingJudge] = useState(false);
 
+  const datasetInFlightRef = useRef(false);
+  const runsInFlightRef = useRef(false);
+
   const loadDataset = useCallback(async () => {
+    if (datasetInFlightRef.current) return;
+    datasetInFlightRef.current = true;
     setLoadingDataset(true);
     setDatasetError(null);
     try {
@@ -118,17 +123,21 @@ export default function BenchmarksPage() {
             }),
       );
     } finally {
+      datasetInFlightRef.current = false;
       setLoadingDataset(false);
     }
   }, []);
 
   const loadRuns = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken || runsInFlightRef.current) return;
+    runsInFlightRef.current = true;
     try {
       const resp = await listBenchmarkRuns(accessToken, 20);
       setRuns(resp.items);
     } catch {
       // Non-fatal if Supabase is not configured in local dev.
+    } finally {
+      runsInFlightRef.current = false;
     }
   }, [accessToken]);
 
@@ -448,11 +457,11 @@ export default function BenchmarksPage() {
             </CardHeader>
             <CardContent className="pt-4">
               {comparisonRows.length === 0 ? (
-                <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
+                <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)] sm:h-56">
                   Run a live benchmark to compare latency.
                 </div>
               ) : (
-                <div className="h-56 w-full">
+                <div className="h-48 w-full sm:h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={comparisonRows}>
                       <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
@@ -501,11 +510,11 @@ export default function BenchmarksPage() {
             </CardHeader>
             <CardContent className="pt-4">
               {comparisonRows.length === 0 ? (
-                <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
+                <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)] sm:h-56">
                   Run a live benchmark to measure token reduction.
                 </div>
               ) : (
-                <div className="h-56 w-full">
+                <div className="h-48 w-full sm:h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={comparisonRows}>
                       <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
@@ -569,7 +578,7 @@ export default function BenchmarksPage() {
             </TableHeader>
             <TableBody>
               {activeRun.results.map((row) => (
-                <TableRow key={row.query_id}>
+                <TableRow key={row.query_id} className="content-auto-row">
                   <TableCell className="max-w-xs">
                     <p className="font-mono text-[11px] text-[var(--accent)]">{row.query_id}</p>
                     <p className="truncate font-medium text-[var(--text-primary)]">{row.query}</p>
@@ -699,7 +708,7 @@ export default function BenchmarksPage() {
             </TableHeader>
             <TableBody>
               {runs.map((r) => (
-                <TableRow key={r.id}>
+                <TableRow key={r.id} className="content-auto-row">
                   <TableCell className="font-medium text-[var(--text-primary)]">
                     {r.benchmark_name}
                   </TableCell>
@@ -748,7 +757,7 @@ export default function BenchmarksPage() {
             </TableHeader>
             <TableBody>
               {dataset.queries.map((q) => (
-                <TableRow key={q.id}>
+                <TableRow key={q.id} className="content-auto-row">
                   <TableCell className="whitespace-nowrap font-mono text-xs text-[var(--accent)]">
                     {q.id}
                   </TableCell>

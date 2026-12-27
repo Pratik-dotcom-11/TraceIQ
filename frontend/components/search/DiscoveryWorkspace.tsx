@@ -25,9 +25,11 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -37,7 +39,21 @@ import {
 } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
-import { DiscoveryOrbCanvas, type OrbState } from "@/components/search/DiscoveryOrbCanvas";
+import {
+  DiscoveryOrbFallback,
+  type OrbState,
+} from "@/components/search/DiscoveryOrbCanvas";
+
+const DiscoveryOrbCanvas = dynamic(
+  () =>
+    import("@/components/search/DiscoveryOrbCanvas").then(
+      (mod) => mod.DiscoveryOrbCanvas,
+    ),
+  {
+    ssr: false,
+    loading: () => <DiscoveryOrbFallback />,
+  },
+);
 import {
   AnimatedCounter,
   AnimatedGradientBorder,
@@ -152,12 +168,18 @@ function scoreTone(score: number): string {
   return "text-[var(--warning)]";
 }
 
-function ScoreMeter({ label, value }: { label: string; value: number }) {
+const ScoreMeter = memo(function ScoreMeter({
+  label,
+  value,
+}: {
+  label: string;
+  value: number;
+}) {
   const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
   return <ProgressBar label={label} statusText={`${pct}%`} value={pct} size="sm" />;
-}
+});
 
-function ResultCard({
+const ResultCard = memo(function ResultCard({
   item,
   rank,
   searchQuery,
@@ -185,6 +207,7 @@ function ResultCard({
         delay: prefersReduced ? 0 : Math.min(rank - 1, 6) * 0.04,
         ease: EASE_OUT_EXPO,
       }}
+      className="content-auto"
     >
       <Card className="transition-[border-color,box-shadow] duration-200 hover:border-[var(--accent-border)]">
         <CardHeader className="gap-2 pb-3">
@@ -307,7 +330,7 @@ function ResultCard({
       </Card>
     </motion.div>
   );
-}
+});
 
 export function DiscoveryWorkspace() {
   const router = useRouter();
@@ -453,14 +476,19 @@ export function DiscoveryWorkspace() {
     ],
   );
 
-  // Auto-run search when arriving with ?q=... from Dashboard/History.
+  const lastAutoSearchRef = useRef<string | null>(null);
+
+  // Auto-run search when arriving with ?q=... from Dashboard/History (deduped for StrictMode).
   useEffect(() => {
-    if (initialQuery.trim().length >= 2) {
-      setQuery(initialQuery);
-      setRole(initialRole);
-      setFreshness(initialFreshness);
-      void executeSearch(initialQuery, initialRole, initialFreshness, initialPage, false);
-    }
+    const trimmed = initialQuery.trim();
+    if (trimmed.length < 2) return;
+    const key = `${trimmed}::${initialRole}::${initialFreshness}::${initialPage}`;
+    if (lastAutoSearchRef.current === key) return;
+    lastAutoSearchRef.current = key;
+    setQuery(initialQuery);
+    setRole(initialRole);
+    setFreshness(initialFreshness);
+    void executeSearch(initialQuery, initialRole, initialFreshness, initialPage, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, initialRole, initialFreshness, initialPage]);
 
@@ -537,7 +565,9 @@ export function DiscoveryWorkspace() {
           variant="secondary"
           size="sm"
           onClick={() => setFiltersOpenMobile((prev) => !prev)}
-          className="lg:hidden"
+          aria-expanded={filtersOpenMobile}
+          aria-controls="discovery-filters-panel"
+          className="xl:hidden"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {filtersOpenMobile ? "Hide Filters" : "Filters & History"}
@@ -547,13 +577,14 @@ export function DiscoveryWorkspace() {
       {/* ==================================================================== */}
       {/* 3-PANEL INVESTIGATION GRID                                           */}
       {/* ==================================================================== */}
-      <div className="grid items-start gap-5 lg:grid-cols-[248px_minmax(0,1fr)_292px]">
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[248px_minmax(0,1fr)_292px]">
         {/* ------------------------------------------------------------------ */}
         {/* LEFT PANEL: Roles, Filters, Configuration, Search History          */}
         {/* ------------------------------------------------------------------ */}
         <aside
+          id="discovery-filters-panel"
           aria-label="Investigation controls and history"
-          className={`order-3 space-y-4 lg:order-1 lg:block ${
+          className={`order-3 space-y-4 md:col-span-2 xl:col-span-1 xl:order-1 xl:block ${
             filtersOpenMobile ? "block" : "hidden"
           }`}
         >
@@ -706,7 +737,7 @@ export function DiscoveryWorkspace() {
         {/* ------------------------------------------------------------------ */}
         <section
           aria-label="Search workspace and results"
-          className="order-1 min-w-0 space-y-5 lg:order-2"
+          className="order-1 min-w-0 space-y-5 xl:order-2"
         >
           {/* Intelligent Search Bar */}
           <AnimatedGradientBorder active={loading} className="shadow-[var(--shadow-card)]">
@@ -942,7 +973,7 @@ export function DiscoveryWorkspace() {
         {/* ------------------------------------------------------------------ */}
         <aside
           aria-label="AI intelligence orb and discovery insights"
-          className="order-2 space-y-4 lg:order-3"
+          className="order-2 space-y-4 xl:order-3"
         >
           {/* 3D AI Intelligence Orb Card */}
           <DepthSurface maxTilt={1.5}>

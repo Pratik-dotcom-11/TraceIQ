@@ -7,94 +7,23 @@ import {
   useMemo,
   useRef,
   useState,
-  type ErrorInfo,
   type ReactNode,
 } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import {
   NODE_CATEGORY_META,
   type GraphEdge,
   type GraphNode,
   type InspectGraph,
 } from "@/components/inspect/InspectGraphBuilder";
+import { useThreeViewportState } from "@/hooks/useThreeViewportState";
 
 /* -------------------------------------------------------------------------- */
 /* Reusable Math Helpers (zero GC inside render loop)                         */
 /* -------------------------------------------------------------------------- */
 const _targetFocus = new THREE.Vector3();
 const _targetCamPos = new THREE.Vector3();
-
-interface GlCapability {
-  supported: boolean;
-  isSoftwareGl: boolean;
-}
-
-function detectWebGlCapability(): GlCapability {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      (canvas.getContext("webgl2") as WebGL2RenderingContext | null) ||
-      (canvas.getContext("webgl") as WebGLRenderingContext | null);
-    if (!gl) return { supported: false, isSoftwareGl: true };
-
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return { supported: true, isSoftwareGl };
-  } catch {
-    return { supported: false, isSoftwareGl: true };
-  }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Hardware GPU Bloom Pipeline (skipped automatically on software WebGL)      */
-/* -------------------------------------------------------------------------- */
-function GraphBloomEffect({ enabled }: { enabled: boolean }) {
-  const { gl, scene, camera, size } = useThree();
-  const composerRef = useRef<EffectComposer | null>(null);
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    const composer = new EffectComposer(gl);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(
-        Math.max(1, Math.floor(size.width / 2)),
-        Math.max(1, Math.floor(size.height / 2)),
-      ),
-      0.42,
-      0.48,
-      0.58,
-    );
-    composer.addPass(bloomPass);
-    composerRef.current = composer;
-
-    return () => {
-      composer.dispose();
-      composerRef.current = null;
-    };
-  }, [enabled, gl, scene, camera]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!enabled || !composerRef.current) return;
-    composerRef.current.setSize(size.width, size.height);
-  }, [enabled, size.width, size.height]);
-
-  useFrame(() => {
-    if (enabled && composerRef.current) {
-      composerRef.current.render();
-    }
-  }, 1);
-
-  return null;
-}
 
 /* -------------------------------------------------------------------------- */
 /* Interactive OrbitControls + Smooth Selection Camera Focus                  */
@@ -108,7 +37,7 @@ function GraphCameraRig({
   resetSignal: number;
   isSoftwareGl: boolean;
 }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const controlsRef = useRef<OrbitControls | null>(null);
   const animatingRef = useRef(false);
 
@@ -124,15 +53,18 @@ function GraphCameraRig({
     const stopAutoPan = () => {
       animatingRef.current = false;
     };
+    const onControlChange = () => invalidate();
     controls.addEventListener("start", stopAutoPan);
+    controls.addEventListener("change", onControlChange);
     controlsRef.current = controls;
 
     return () => {
       controls.removeEventListener("start", stopAutoPan);
+      controls.removeEventListener("change", onControlChange);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl.domElement, isSoftwareGl]);
+  }, [camera, gl.domElement, isSoftwareGl, invalidate]);
 
   useEffect(() => {
     if (selectedNode) {
@@ -143,16 +75,18 @@ function GraphCameraRig({
         selectedNode.position[2] + 3.2,
       );
       animatingRef.current = true;
+      invalidate();
     }
-  }, [selectedNode]);
+  }, [selectedNode, invalidate]);
 
   useEffect(() => {
     if (resetSignal > 0) {
       _targetFocus.set(0, 0, 0);
       _targetCamPos.set(0, 2.2, 7.6);
       animatingRef.current = true;
+      invalidate();
     }
-  }, [resetSignal]);
+  }, [resetSignal, invalidate]);
 
   useFrame((_, rawDelta) => {
     const controls = controlsRef.current;
@@ -168,6 +102,7 @@ function GraphCameraRig({
       ) {
         animatingRef.current = false;
       }
+      invalidate();
     }
 
     controls.update();
@@ -177,7 +112,7 @@ function GraphCameraRig({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3D Graph Scene — Nodes, Animated Edge Pulses, & Subtle Particle Field      */
+/* 3D Graph Scene — Nodes, Animated Edge Pulses, & Lean Lighting              */
 /* -------------------------------------------------------------------------- */
 function KnowledgeGraphScene({
   graph,
@@ -187,7 +122,9 @@ function KnowledgeGraphScene({
   onHoverNode,
   resetSignal,
   reducedMotion,
+  isMobile,
   isSoftwareGl,
+  isPaused,
 }: {
   graph: InspectGraph;
   selectedNodeId: string | null;
@@ -196,7 +133,9 @@ function KnowledgeGraphScene({
   onHoverNode: (node: GraphNode | null) => void;
   resetSignal: number;
   reducedMotion: boolean;
+  isMobile: boolean;
   isSoftwareGl: boolean;
+  isPaused: boolean;
 }) {
   const nodeMap = useMemo(() => {
     const map = new Map<string, GraphNode>();
@@ -218,10 +157,10 @@ function KnowledgeGraphScene({
 
   const selectedNode = selectedNodeId ? nodeMap.get(selectedNodeId) ?? null : null;
 
-  // Ambient dust cloud geometry
+  // Ambient dust cloud geometry (scaled on mobile)
   const dustRef = useRef<THREE.Points>(null);
   const dustGeo = useMemo(() => {
-    const count = 140;
+    const count = isMobile ? 48 : 110;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const u = ((i * 61.3) % 100) / 100;
@@ -236,9 +175,8 @@ function KnowledgeGraphScene({
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return geo;
-  }, []);
+  }, [isMobile]);
 
-  // Build line segments geometry split into regular edges vs highlighted edges
   const { dimEdgeGeo, activeEdgeGeo, pulseSegments } = useMemo(() => {
     const dimPositions: number[] = [];
     const activePositions: number[] = [];
@@ -288,24 +226,25 @@ function KnowledgeGraphScene({
     };
   }, [dimEdgeGeo, activeEdgeGeo]);
 
-  // Traveling signal pulses along relationship edges (InstancedMesh for 1 draw call)
   const pulseMeshRef = useRef<THREE.InstancedMesh>(null);
   const pulseDummy = useMemo(() => new THREE.Object3D(), []);
   const pulsePoint = useMemo(() => new THREE.Vector3(), []);
+  const pulseClockRef = useRef(0);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
+    if (isPaused) return;
     const delta = Math.min(rawDelta, 0.05);
-    const elapsed = state.clock.getElapsedTime();
-    const motionScale = reducedMotion ? 0.15 : 1.0;
+    const motionScale = reducedMotion ? 0 : 1.0;
+    pulseClockRef.current += delta * motionScale;
 
-    if (dustRef.current) {
-      dustRef.current.rotation.y += delta * 0.025 * motionScale;
+    if (dustRef.current && motionScale > 0) {
+      dustRef.current.rotation.y += delta * 0.025;
     }
 
     if (pulseMeshRef.current && pulseSegments.length > 0) {
       for (let i = 0; i < pulseSegments.length; i++) {
         const seg = pulseSegments[i];
-        const t = ((elapsed * 0.36 * motionScale + i * 0.19) % 1 + 1) % 1;
+        const t = ((pulseClockRef.current * 0.36 + i * 0.19) % 1 + 1) % 1;
         pulsePoint.lerpVectors(seg.from, seg.to, t);
         pulseDummy.position.copy(pulsePoint);
         const s = seg.active ? 1.45 : activeCenterId ? 0.45 : 0.85;
@@ -317,12 +256,14 @@ function KnowledgeGraphScene({
     }
   });
 
+  const nodeSegs = isMobile ? 14 : 20;
+
   return (
     <>
       <fogExp2 attach="fog" args={["#080B14", 0.045]} />
-      <ambientLight intensity={0.45} />
-      <pointLight position={[5, 6, 5]} intensity={1.8} color="#8B5CF6" />
-      <pointLight position={[-5, -4, 4]} intensity={1.5} color="#06B6D4" />
+      <ambientLight intensity={0.55} />
+      <pointLight position={[5, 6, 5]} intensity={1.9} color="#8B5CF6" />
+      {!isMobile && <pointLight position={[-5, -4, 4]} intensity={1.5} color="#06B6D4" />}
 
       <GraphCameraRig
         selectedNode={selectedNode}
@@ -334,7 +275,7 @@ function KnowledgeGraphScene({
       <points ref={dustRef} geometry={dustGeo}>
         <pointsMaterial
           color="#94A3B8"
-          size={0.042}
+          size={0.045}
           transparent
           opacity={0.45}
           depthWrite={false}
@@ -353,11 +294,11 @@ function KnowledgeGraphScene({
 
       {/* Highlighted edges for hovered/selected node */}
       <lineSegments geometry={activeEdgeGeo}>
-        <lineBasicMaterial color="#22D3EE" transparent opacity={0.92} depthWrite={false} />
+        <lineBasicMaterial color="#22D3EE" transparent opacity={0.95} depthWrite={false} />
       </lineSegments>
 
       {/* Animated traveling edge signals (single InstancedMesh draw call) */}
-      {pulseSegments.length > 0 && (
+      {pulseSegments.length > 0 && !reducedMotion && (
         <instancedMesh
           ref={pulseMeshRef}
           args={[undefined, undefined, pulseSegments.length]}
@@ -368,7 +309,7 @@ function KnowledgeGraphScene({
         </instancedMesh>
       )}
 
-      {/* Interactive Relationship Nodes */}
+      {/* Interactive Relationship Nodes (emissive halo replaces heavy EffectComposer bloom) */}
       {graph.nodes.map((node) => {
         const isSelected = node.id === selectedNodeId;
         const isHovered = node.id === hoveredNodeId;
@@ -392,29 +333,27 @@ function KnowledgeGraphScene({
                 onHoverNode(null);
               }}
             >
-              <sphereGeometry args={[node.radius, 24, 24]} />
+              <sphereGeometry args={[node.radius, nodeSegs, nodeSegs]} />
               <meshStandardMaterial
                 color={node.color}
                 emissive={node.color}
-                emissiveIntensity={isSelected || isHovered ? 1.25 : isHighlighted ? 0.65 : 0.2}
+                emissiveIntensity={isSelected || isHovered ? 1.45 : isHighlighted ? 0.85 : 0.25}
                 metalness={0.35}
                 roughness={0.25}
                 transparent
-                opacity={isHighlighted ? 0.96 : 0.32}
+                opacity={isHighlighted ? 0.96 : 0.34}
               />
             </mesh>
 
             {(isSelected || isHovered) && (
               <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[node.radius * 1.35, node.radius * 1.56, 32]} />
+                <ringGeometry args={[node.radius * 1.35, node.radius * 1.56, 28]} />
                 <meshBasicMaterial color="#22D3EE" side={THREE.DoubleSide} />
               </mesh>
             )}
           </group>
         );
       })}
-
-      <GraphBloomEffect enabled={!isSoftwareGl} />
     </>
   );
 }
@@ -472,8 +411,9 @@ export function KnowledgeGraph2DFallback({
             <button
               key={node.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectNode(isSelected ? null : node)}
-              className={`flex cursor-pointer flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
+              className={`content-auto flex cursor-pointer flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
                 isSelected
                   ? "border-[var(--accent-border)] bg-[var(--accent-muted)]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 hover:border-[var(--border-strong)]"
@@ -518,7 +458,7 @@ class GraphErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch() {
     // Gracefully fall back to 2D relationship list
   }
 
@@ -541,19 +481,14 @@ export function KnowledgeGraphCanvas({
   viewMode: "3d" | "2d";
   resetSignal: number;
 }) {
-  const [capability, setCapability] = useState<GlCapability | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { capability, reducedMotion, isMobile, isPaused } =
+    useThreeViewportState(containerRef);
   const [contextLost, setContextLost] = useState(false);
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null);
 
   useEffect(() => {
-    setCapability(detectWebGlCapability());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
     return () => {
-      mq.removeEventListener("change", onChange);
       document.body.style.cursor = "default";
     };
   }, []);
@@ -572,12 +507,17 @@ export function KnowledgeGraphCanvas({
 
   return (
     <GraphErrorBoundary fallback={fallback}>
-      <div className="relative h-[420px] w-full bg-[#080B14]">
+      <div
+        ref={containerRef}
+        aria-label="Interactive 3D structural relationship graph"
+        className="relative h-[300px] w-full bg-[#080B14] sm:h-[380px] lg:h-[420px]"
+      >
         <Canvas
+          frameloop={isPaused || reducedMotion ? "demand" : "always"}
           camera={{ position: [0, 2.2, 7.6], fov: 46, near: 0.1, far: 45 }}
-          dpr={capability.isSoftwareGl ? 1 : [1, 2]}
+          dpr={capability.isSoftwareGl ? 1 : isMobile ? [1, 1.5] : [1, 2]}
           gl={{
-            antialias: !capability.isSoftwareGl,
+            antialias: !capability.isSoftwareGl && !isMobile,
             alpha: false,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
@@ -602,13 +542,15 @@ export function KnowledgeGraphCanvas({
             onHoverNode={setHoveredNode}
             resetSignal={resetSignal}
             reducedMotion={reducedMotion}
+            isMobile={isMobile}
             isSoftwareGl={capability.isSoftwareGl}
+            isPaused={isPaused}
           />
         </Canvas>
 
         {/* Lightweight hover detail panel (solid surface over WebGL, no backdrop-blur) */}
         {hoveredNode && (
-          <div className="pointer-events-none absolute left-3 top-3 max-w-xs rounded-xl border border-[var(--border-default)] bg-[#0D1220]/95 px-3 py-2 shadow-[var(--shadow-popover)]">
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] rounded-xl border border-[var(--border-default)] bg-[#0D1220]/95 px-3 py-2 shadow-[var(--shadow-popover)] sm:max-w-xs">
             <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
               <span
                 aria-hidden="true"
@@ -626,9 +568,12 @@ export function KnowledgeGraphCanvas({
           </div>
         )}
 
-        {/* Controls legend */}
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-[var(--border-subtle)] bg-[#0D1220]/90 px-2.5 py-1 font-mono text-[10.5px] text-[var(--text-muted)]">
-          Drag to orbit · Scroll to zoom · Right-drag to pan · Click node to inspect
+        {/* Responsive controls legend */}
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 max-w-fit rounded-lg border border-[var(--border-subtle)] bg-[#0D1220]/90 px-2.5 py-1 font-mono text-[10px] text-[var(--text-muted)] sm:text-[10.5px]">
+          <span className="hidden sm:inline">
+            Drag to orbit · Scroll to zoom · Right-drag to pan · Click node to inspect
+          </span>
+          <span className="sm:hidden">Drag to orbit · Pinch to zoom · Tap node to inspect</span>
         </div>
       </div>
     </GraphErrorBoundary>

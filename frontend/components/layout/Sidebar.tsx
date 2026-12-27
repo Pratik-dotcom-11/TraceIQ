@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   LogIn,
   LogOut,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { NAV_GROUPS } from "@/components/layout/nav";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button, Tooltip } from "@/components/ui";
@@ -408,13 +409,30 @@ export function Sidebar({
   onCloseMobile,
   backend,
 }: SidebarProps) {
+  const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCloseMobile();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   return (
     <>
       {/* Desktop collapsible sidebar */}
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? 72 : 252 }}
-        transition={SPRING_SNAPPY}
+        transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
         className="hidden shrink-0 border-r border-[var(--border-subtle)] lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col"
       >
         <SidebarContent
@@ -428,22 +446,28 @@ export function Sidebar({
       {/* Mobile / Tablet slide-over drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            id="mobile-navigation-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+            className="fixed inset-0 z-50 flex lg:hidden"
+          >
             <motion.div
               aria-hidden="true"
-              initial={{ opacity: 0 }}
+              initial={prefersReduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+              exit={prefersReduced ? undefined : { opacity: 0 }}
+              transition={{ duration: prefersReduced ? 0 : 0.18, ease: EASE_OUT_EXPO }}
               onClick={onCloseMobile}
               className="fixed inset-0 bg-[#04060c]/72 backdrop-blur-sm"
             />
             <motion.aside
-              initial={{ x: -28, opacity: 0.6 }}
+              initial={prefersReduced ? false : { x: -28, opacity: 0.6 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -28, opacity: 0 }}
-              transition={SPRING_SNAPPY}
-              className="relative z-10 flex w-68 max-w-[84vw] flex-col border-r border-[var(--border-default)] shadow-[var(--shadow-popover)]"
+              exit={prefersReduced ? undefined : { x: -28, opacity: 0 }}
+              transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+              className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--border-default)] shadow-[var(--shadow-popover)]"
             >
               <SidebarContent
                 backend={backend}
