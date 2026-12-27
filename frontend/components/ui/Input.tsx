@@ -24,7 +24,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-[var(--text-secondary)]"
+          className="block text-xs font-medium tracking-tight text-[var(--text-secondary)]"
         >
           {label}
         </label>
@@ -33,7 +33,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         {leftIcon && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 text-[var(--text-muted)]"
+            className="pointer-events-none absolute left-3 text-[var(--text-muted)] transition-colors"
           >
             {leftIcon}
           </span>
@@ -44,10 +44,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={hint || error ? helperId : undefined}
           className={cn(
-            "h-10 w-full rounded-lg border bg-[var(--bg-subtle)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,background-color] duration-150",
+            "h-10 w-full rounded-lg border bg-[var(--bg-secondary)]/85 px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[var(--shadow-xs)] transition-[border-color,background-color,box-shadow] duration-150 focus:outline-none",
             error
-              ? "border-[var(--danger)]/60 focus:border-[var(--danger)]"
-              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)]",
+              ? "border-[var(--danger)]/65 focus:border-[var(--danger)] focus:shadow-[var(--shadow-focus-danger)]"
+              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:shadow-[var(--shadow-focus-accent)]",
             Boolean(leftIcon) && "pl-9",
             Boolean(rightSlot) && "pr-10",
             className,

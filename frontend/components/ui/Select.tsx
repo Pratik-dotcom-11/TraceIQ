@@ -30,7 +30,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       {label && (
         <label
           htmlFor={selectId}
-          className="block text-xs font-medium text-[var(--text-secondary)]"
+          className="block text-xs font-medium tracking-tight text-[var(--text-secondary)]"
         >
           {label}
         </label>
@@ -42,10 +42,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={hint || error ? helperId : undefined}
           className={cn(
-            "h-10 w-full cursor-pointer appearance-none rounded-lg border bg-[var(--bg-subtle)] pl-3.5 pr-9 text-sm text-[var(--text-primary)] transition-[border-color,background-color] duration-150",
+            "h-10 w-full cursor-pointer appearance-none rounded-lg border bg-[var(--bg-secondary)]/85 pl-3.5 pr-9 text-sm text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-[border-color,background-color,box-shadow] duration-150 focus:outline-none",
             error
-              ? "border-[var(--danger)]/60"
-              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)]",
+              ? "border-[var(--danger)]/65 focus:border-[var(--danger)] focus:shadow-[var(--shadow-focus-danger)]"
+              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:shadow-[var(--shadow-focus-accent)]",
             className,
           )}
           {...props}

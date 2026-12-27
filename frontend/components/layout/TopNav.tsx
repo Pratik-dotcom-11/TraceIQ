@@ -6,7 +6,7 @@ import { Bell, LogIn, LogOut, Menu, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { findNavItem, NAV_GROUPS } from "@/components/layout/nav";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
+import { Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle, Tooltip } from "@/components/ui";
 import type { BackendState } from "@/hooks/useBackendHealth";
 
 interface TopNavProps {
@@ -73,7 +73,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 px-4 backdrop-blur-xl sm:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/78 px-4 backdrop-blur-xl sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             variant="ghost"
@@ -86,7 +86,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
           </Button>
 
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
-            <span className="hidden text-[var(--text-muted)] sm:inline whitespace-nowrap">
+            <span className="hidden whitespace-nowrap text-[var(--text-muted)] sm:inline">
               Workspace
             </span>
             <span className="hidden text-[var(--text-muted)]/60 sm:inline" aria-hidden="true">
@@ -103,33 +103,37 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            className="hidden h-8 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-muted)] transition-[border-color,color] duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] whitespace-nowrap md:inline-flex"
+            className="hidden h-8 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]/85 px-3 text-xs text-[var(--text-muted)] transition-[border-color,color,box-shadow] duration-150 hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] hover:shadow-[var(--shadow-focus-accent)] md:inline-flex"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Jump to page...</span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
               ⌘K
             </kbd>
           </button>
 
-          <ThemeToggle />
+          <Tooltip content="Toggle theme" side="bottom">
+            <ThemeToggle />
+          </Tooltip>
 
           {/* Notifications dropdown (strictly real runtime notices) */}
           <Dropdown
             trigger={
-              <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
-                <Bell className="h-4 w-4" />
-                {notifications.length > 0 && backend.status !== "loading" && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${
-                      backend.status === "offline"
-                        ? "bg-[var(--warning)]"
-                        : "bg-[var(--accent)]"
-                    }`}
-                  />
-                )}
-              </Button>
+              <Tooltip content="System notices" side="bottom">
+                <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
+                  <Bell className="h-4 w-4" />
+                  {notifications.length > 0 && backend.status !== "loading" && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${
+                        backend.status === "offline"
+                          ? "bg-[var(--warning)]"
+                          : "bg-[var(--accent-secondary)]"
+                      }`}
+                    />
+                  )}
+                </Button>
+              </Tooltip>
             }
             className="w-72 p-2"
           >

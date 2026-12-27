@@ -17,5 +17,12 @@
     "typecheck:frontend": "npm --prefix frontend run typecheck",
     "dev:backend": "backend\\.venv\\Scripts\\python -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000",
     "test:backend": "backend\\.venv\\Scripts\\python -m pytest backend/tests"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@types/three": "^0.188.0",
+    "framer-motion": "^15.0.3",
+    "gsap": "^3.15.1",
+    "three": "^0.188.0"
   }
 }

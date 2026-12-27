@@ -1,6 +1,8 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 
 export interface DropdownProps {
@@ -54,19 +56,26 @@ export function Dropdown({
         {trigger}
       </div>
 
-      {open && (
-        <div
-          role="menu"
-          onClick={() => setOpen(false)}
-          className={cn(
-            "animate-panel-enter absolute z-40 mt-2 min-w-[216px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)]",
-            align === "right" ? "right-0" : "left-0",
-            className,
-          )}
-        >
-          {children}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -4, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.96 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+            onClick={() => setOpen(false)}
+            style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
+            className={cn(
+              "glass-elevated absolute z-40 mt-2 min-w-[224px] rounded-xl p-1.5",
+              align === "right" ? "right-0" : "left-0",
+              className,
+            )}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -91,7 +100,7 @@ export function DropdownItem({
         "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150",
         destructive
           ? "text-[var(--danger)] hover:bg-[var(--danger-muted)]"
-          : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+          : "text-[var(--text-secondary)] hover:bg-[var(--accent-muted)] hover:text-[var(--text-primary)]",
         className,
       )}
     >

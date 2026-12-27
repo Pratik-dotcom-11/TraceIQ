@@ -1,11 +1,22 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  glass?: boolean;
+  interactive?: boolean;
+}
+
+export function Card({ className, glass = false, interactive = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        "group relative rounded-xl border transition-[border-color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        glass
+          ? "glass-surface shadow-[var(--shadow-card)]"
+          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] bg-[image:var(--gradient-surface)] shadow-[var(--shadow-card)]",
+        interactive
+          ? "hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:shadow-[var(--shadow-card-hover)]"
+          : "hover:border-[var(--border-default)]",
         className,
       )}
       {...props}

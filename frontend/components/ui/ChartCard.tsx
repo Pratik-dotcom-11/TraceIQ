@@ -46,6 +46,12 @@ export function ChartCard({
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="traceiqBarGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="var(--accent-secondary)" stopOpacity={0.78} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
                 <XAxis
                   dataKey="name"
@@ -60,7 +66,7 @@ export function ChartCard({
                   unit={unit}
                 />
                 <Tooltip
-                  cursor={{ fill: "var(--bg-surface-hover)", opacity: 0.7 }}
+                  cursor={{ fill: "var(--accent-muted)", opacity: 0.5 }}
                   contentStyle={{
                     backgroundColor: "var(--bg-elevated)",
                     borderColor: "var(--border-default)",
@@ -71,7 +77,12 @@ export function ChartCard({
                     boxShadow: "var(--shadow-popover)",
                   }}
                 />
-                <Bar dataKey="value" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                <Bar
+                  dataKey="value"
+                  fill="url(#traceiqBarGradient)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={38}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
