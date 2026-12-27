@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useState } from "react";
 import { SPRING_SNAPPY } from "@/components/ui/motion";
@@ -13,10 +13,11 @@ export interface ToastItem {
   title: string;
   description?: string;
   variant: ToastVariant;
+  durationMs: number;
 }
 
 interface ToastContextValue {
-  toast: (item: Omit<ToastItem, "id"> & { durationMs?: number }) => void;
+  toast: (item: Omit<ToastItem, "id" | "durationMs"> & { durationMs?: number }) => void;
   dismiss: (id: string) => void;
 }
 
@@ -53,6 +54,7 @@ const VARIANT_STYLES: Record<
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const prefersReduced = useReducedMotion();
   const [items, setItems] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: string) => {
@@ -60,9 +62,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    ({ durationMs = 4500, ...item }: Omit<ToastItem, "id"> & { durationMs?: number }) => {
+    ({
+      durationMs = 4500,
+      ...item
+    }: Omit<ToastItem, "id" | "durationMs"> & { durationMs?: number }) => {
       const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      setItems((prev) => [...prev.slice(-3), { ...item, id }]);
+      setItems((prev) => [...prev.slice(-3), { ...item, id, durationMs }]);
       if (durationMs > 0) {
         window.setTimeout(() => dismiss(id), durationMs);
       }
@@ -85,12 +90,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             return (
               <motion.div
                 key={item.id}
-                layout
+                layout={!prefersReduced}
                 role="status"
-                initial={{ opacity: 0, y: 18, scale: 0.94 }}
+                initial={prefersReduced ? false : { opacity: 0, y: 18, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 24, scale: 0.96 }}
-                transition={SPRING_SNAPPY}
+                exit={prefersReduced ? undefined : { opacity: 0, x: 24, scale: 0.96 }}
+                transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
                 className={cn(
                   "glass-elevated pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border p-3.5",
                   style.accent,
@@ -119,6 +124,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+
+                {/* Auto-dismiss countdown hairline */}
+                {item.durationMs > 0 && !prefersReduced && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={{ scaleX: 1 }}
+                    animate={{ scaleX: 0 }}
+                    transition={{ duration: item.durationMs / 1000, ease: "linear" }}
+                    className={cn(
+                      "pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left opacity-55",
+                      style.bar,
+                    )}
+                  />
+                )}
               </motion.div>
             );
           })}

@@ -325,6 +325,24 @@ h4 {
   }
 }
 
+@keyframes gradient-orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
@@ -335,6 +353,14 @@ h4 {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+
+.animate-gradient-orbit {
+  animation: gradient-orbit 9s linear infinite;
+}
+
+.animate-progress-indeterminate {
+  animation: progress-indeterminate 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .animate-surface-reveal {
@@ -351,6 +377,8 @@ h4 {
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer,
+  .animate-gradient-orbit,
+  .animate-progress-indeterminate,
   .animate-surface-reveal,
   .animate-panel-enter,
   .animate-drawer-in {

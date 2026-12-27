@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, useReducedMotion } from "framer-motion";
+import { animate, useInView, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 export interface AnimatedCounterProps {
@@ -9,6 +9,7 @@ export interface AnimatedCounterProps {
   suffix?: string;
   prefix?: string;
   duration?: number;
+  fromZeroOnMount?: boolean;
   className?: string;
 }
 
@@ -17,14 +18,21 @@ export function AnimatedCounter({
   decimals = 0,
   suffix = "",
   prefix = "",
-  duration = 0.65,
+  duration = 0.72,
+  fromZeroOnMount = true,
   className,
 }: AnimatedCounterProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [displayValue, setDisplayValue] = useState(value);
-  const previousRef = useRef(value);
+  const ref = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(ref, { once: true, amount: 0.25 });
+  const [displayValue, setDisplayValue] = useState(
+    fromZeroOnMount && !prefersReducedMotion ? 0 : value,
+  );
+  const previousRef = useRef(fromZeroOnMount && !prefersReducedMotion ? 0 : value);
 
   useEffect(() => {
+    if (!isInView && fromZeroOnMount) return;
+
     const from = previousRef.current;
     previousRef.current = value;
 
@@ -42,7 +50,7 @@ export function AnimatedCounter({
     });
 
     return () => controls.stop();
-  }, [value, duration, prefersReducedMotion]);
+  }, [value, duration, prefersReducedMotion, isInView, fromZeroOnMount]);
 
   const formatted =
     decimals > 0
@@ -50,7 +58,7 @@ export function AnimatedCounter({
       : Math.round(displayValue).toLocaleString();
 
   return (
-    <span className={className}>
+    <span ref={ref} className={className}>
       {prefix}
       {formatted}
       {suffix}

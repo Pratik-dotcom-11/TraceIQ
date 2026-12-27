@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -48,6 +49,7 @@ import {
   ErrorState,
   FadeIn,
   Input,
+  ProgressBar,
   SkeletonCard,
   Table,
   TableBody,
@@ -56,11 +58,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
+import { DURATION, EASE_OUT_EXPO } from "@/components/ui/motion";
 import { ApiClientError, openSlice } from "@/lib/api";
 import { formatLatency, formatTimestamp } from "@/lib/utils";
 import type { ChartSliceResponse, OpenResponse } from "@/types/api";
 
 function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
+  const prefersReduced = useReducedMotion();
   if (chart.data_status === "unavailable" || !chart.labels || !chart.datasets) {
     return (
       <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-muted)] p-5">
@@ -160,6 +164,9 @@ function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
                 name={s.unit ? `${s.label} (${s.unit})` : s.label}
                 fill={palette[idx % palette.length]}
                 radius={[4, 4, 0, 0]}
+                isAnimationActive={!prefersReduced}
+                animationDuration={550}
+                animationEasing="ease-out"
               />
             ))}
           </BarChart>
@@ -175,6 +182,7 @@ export function EvidenceViewerWorkspace() {
   const { recordOpen, evidences } = useHistory();
   const { accessToken } = useAuth();
   const { toast } = useToast();
+  const prefersReduced = useReducedMotion();
 
   const initialUrl = searchParams.get("url") ?? "";
   const initialSliceId = searchParams.get("slice_id") ?? "";
@@ -372,7 +380,18 @@ export function EvidenceViewerWorkspace() {
         />
       )}
 
-      {loading && <SkeletonCard />}
+      {loading && (
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] px-4 py-3">
+            <p className="text-xs font-medium text-[var(--text-primary)]">
+              Retrieving exact slice via{" "}
+              <code className="font-mono text-[var(--accent-secondary)]">POST /api/v1/open</code>
+            </p>
+            <ProgressBar indeterminate size="xs" />
+          </div>
+          <SkeletonCard />
+        </div>
+      )}
 
       {!loading && data && (
         <div className="space-y-5">
@@ -548,53 +567,63 @@ export function EvidenceViewerWorkspace() {
                 </span>
               </button>
 
-              {provenanceExpanded && (
-                <CardContent className="grid gap-5 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                  <div>
-                    <p className="text-[var(--text-muted)]">Source URL</p>
-                    <a
-                      href={data.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--accent-secondary)] hover:underline"
-                    >
-                      <span className="truncate">{data.source_url}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Retrieval Timestamp</p>
-                    <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {formatTimestamp(data.retrieval_timestamp)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Cache / Latency</p>
-                    <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {data.cache_hit ? "cache hit" : "db lookup"} ·{" "}
-                      {formatLatency(data.execution_time_ms)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Snapshot ID</p>
-                    <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {data.snapshot_id}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Content Hash</p>
-                    <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {data.content_hash}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Request ID</p>
-                    <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {data.request_id}
-                    </p>
-                  </div>
-                </CardContent>
-              )}
+              <AnimatePresence initial={false}>
+                {provenanceExpanded && (
+                  <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={prefersReduced ? undefined : { opacity: 0, height: 0 }}
+                    transition={{ duration: prefersReduced ? 0 : DURATION.fast, ease: EASE_OUT_EXPO }}
+                    className="overflow-hidden"
+                  >
+                    <CardContent className="grid gap-5 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                      <div>
+                        <p className="text-[var(--text-muted)]">Source URL</p>
+                        <a
+                          href={data.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--accent-secondary)] hover:underline"
+                        >
+                          <span className="truncate">{data.source_url}</span>
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      </div>
+                      <div>
+                        <p className="text-[var(--text-muted)]">Retrieval Timestamp</p>
+                        <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
+                          {formatTimestamp(data.retrieval_timestamp)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[var(--text-muted)]">Cache / Latency</p>
+                        <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
+                          {data.cache_hit ? "cache hit" : "db lookup"} ·{" "}
+                          {formatLatency(data.execution_time_ms)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[var(--text-muted)]">Snapshot ID</p>
+                        <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
+                          {data.snapshot_id}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[var(--text-muted)]">Content Hash</p>
+                        <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
+                          {data.content_hash}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[var(--text-muted)]">Request ID</p>
+                        <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
+                          {data.request_id}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Card>
           </FadeIn>
         </div>

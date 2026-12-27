@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { EASE_OUT_EXPO } from "@/components/ui/motion";
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 
 export interface DropdownProps {
@@ -18,6 +18,7 @@ export function Dropdown({
   align = "right",
   className,
 }: DropdownProps) {
+  const prefersReduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -60,10 +61,10 @@ export function Dropdown({
         {open && (
           <motion.div
             role="menu"
-            initial={{ opacity: 0, y: -4, scale: 0.96 }}
+            initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.96 }}
-            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: -4, scale: 0.97 }}
+            transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
             onClick={() => setOpen(false)}
             style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
             className={cn(
@@ -91,11 +92,16 @@ export function DropdownItem({
   destructive?: boolean;
   className?: string;
 }) {
+  const prefersReduced = useReducedMotion();
+
   return (
-    <button
+    <motion.button
       type="button"
       role="menuitem"
       onClick={onClick}
+      whileHover={prefersReduced ? undefined : { x: 2 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
       className={cn(
         "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150",
         destructive
@@ -105,6 +111,6 @@ export function DropdownItem({
       )}
     >
       {children}
-    </button>
+    </motion.button>
   );
 }

@@ -216,8 +216,11 @@ export function TopNav({
                 <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
                   <Bell className="h-4 w-4" />
                   {notifications.length > 0 && backend.status !== "loading" && (
-                    <span
+                    <motion.span
                       aria-hidden="true"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 24 }}
                       className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${
                         backend.status === "offline"
                           ? "bg-[var(--warning)]"
@@ -244,9 +247,12 @@ export function TopNav({
                   Checking system status...
                 </p>
               ) : (
-                notifications.map((notice) => (
-                  <div
+                notifications.map((notice, idx) => (
+                  <motion.div
                     key={notice.id}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.16, delay: idx * 0.04, ease: EASE_OUT_EXPO }}
                     className="rounded-lg bg-[var(--bg-subtle)] px-2.5 py-2"
                   >
                     <p className="text-xs font-medium text-[var(--text-primary)]">
@@ -255,7 +261,7 @@ export function TopNav({
                     <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       {notice.detail}
                     </p>
-                  </div>
+                  </motion.div>
                 ))
               )}
             </div>

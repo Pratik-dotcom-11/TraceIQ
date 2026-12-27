@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -39,19 +39,23 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import { DiscoveryOrbCanvas, type OrbState } from "@/components/search/DiscoveryOrbCanvas";
 import {
+  AnimatedCounter,
+  AnimatedGradientBorder,
   Button,
   Card,
   CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
+  DepthSurface,
   EmptyState,
   ErrorState,
   Input,
+  ProgressBar,
   Select,
   SkeletonCard,
 } from "@/components/ui";
-import { DURATION, EASE_OUT_EXPO } from "@/components/ui/motion";
+import { DURATION, EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/motion";
 import { ApiClientError, findSources } from "@/lib/api";
 import { formatLatency, formatTimestamp } from "@/lib/utils";
 import type {
@@ -150,25 +154,7 @@ function scoreTone(score: number): string {
 
 function ScoreMeter({ label, value }: { label: string; value: number }) {
   const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs tabular-nums">
-        <span className="text-[var(--text-secondary)]">{label}</span>
-        <span className="font-mono text-[11px] font-medium text-[var(--text-primary)]">
-          {pct}%
-        </span>
-      </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.38, ease: EASE_OUT_EXPO }}
-          className="h-full origin-left rounded-full bg-[image:var(--gradient-brand)]"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
+  return <ProgressBar label={label} statusText={`${pct}%`} value={pct} size="sm" />;
 }
 
 function ResultCard({
@@ -184,6 +170,7 @@ function ResultCard({
   expanded: boolean;
   onToggleExpand: () => void;
 }) {
+  const prefersReduced = useReducedMotion();
   const inspectHref = `/inspect?${new URLSearchParams({
     url: item.url,
     query: searchQuery,
@@ -191,11 +178,11 @@ function ResultCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: DURATION.base,
-        delay: Math.min(rank - 1, 6) * 0.04,
+        duration: prefersReduced ? 0 : DURATION.base,
+        delay: prefersReduced ? 0 : Math.min(rank - 1, 6) * 0.04,
         ease: EASE_OUT_EXPO,
       }}
     >
@@ -328,6 +315,7 @@ export function DiscoveryWorkspace() {
   const { recordSearch, searches: historySearches } = useHistory();
   const { accessToken } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const prefersReduced = useReducedMotion();
 
   const initialQuery = searchParams.get("q") ?? "";
   const initialRole = (searchParams.get("role") as FindRole) || "research_agent";
@@ -586,13 +574,21 @@ export function DiscoveryWorkspace() {
                     key={item.value}
                     type="button"
                     onClick={() => setRole(item.value)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                    className={`relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
                       active
-                        ? "border border-[var(--accent-border)] bg-[var(--accent-muted)] text-[var(--text-primary)]"
-                        : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]/70 hover:text-[var(--text-primary)]"
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]/70 hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    {active && (
+                      <motion.span
+                        layoutId="search-active-role"
+                        transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-muted)]"
+                      />
+                    )}
+                    <span className="relative z-10 flex min-w-0 items-center gap-2">
                       <Icon
                         className={`h-3.5 w-3.5 shrink-0 ${
                           active ? "text-[var(--accent-hover)]" : "text-[var(--text-muted)]"
@@ -601,7 +597,7 @@ export function DiscoveryWorkspace() {
                       />
                       <span className="truncate text-xs font-medium">{item.label}</span>
                     </span>
-                    <span className="shrink-0 text-[10.5px] text-[var(--text-muted)]">
+                    <span className="relative z-10 shrink-0 text-[10.5px] text-[var(--text-muted)]">
                       {item.short}
                     </span>
                   </button>
@@ -713,81 +709,86 @@ export function DiscoveryWorkspace() {
           className="order-1 min-w-0 space-y-5 lg:order-2"
         >
           {/* Intelligent Search Bar */}
-          <form
-            onSubmit={handleSubmit}
-            className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 focus-within:border-[var(--accent)] focus-within:shadow-[var(--shadow-focus-accent)] sm:p-5"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent-hover)]"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Investigate benchmarks, technical docs, research, or market signals..."
-                  aria-label="Investigation query"
-                  className="h-11 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/90 pl-10 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                />
-                {query.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label="Clear search query"
-                    onClick={() => {
-                      setQuery("");
-                      searchInputRef.current?.focus();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+          <AnimatedGradientBorder active={loading} className="shadow-[var(--shadow-card)]">
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-[15px] bg-[var(--bg-surface)] p-4 transition-shadow duration-200 focus-within:shadow-[var(--shadow-focus-accent)] sm:p-5"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent-hover)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Investigate benchmarks, technical docs, research, or market signals..."
+                    aria-label="Investigation query"
+                    className="h-11 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/90 pl-10 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  {query.length > 0 && (
+                    <button
+                      type="button"
+                      aria-label="Clear search query"
+                      onClick={() => {
+                        setQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  loading={loading}
+                  disabled={query.trim().length < 2}
+                  className="shrink-0"
+                >
+                  {!loading && <Search className="h-4 w-4" />}
+                  Investigate
+                </Button>
               </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                loading={loading}
-                disabled={query.trim().length < 2}
-                className="shrink-0"
-              >
-                {!loading && <Search className="h-4 w-4" />}
-                Investigate
-              </Button>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
-              <span>
-                Active profile:{" "}
-                <strong className="font-medium text-[var(--text-secondary)]">
-                  {ROLE_ITEMS.find((r) => r.value === role)?.label}
-                </strong>{" "}
-                ·{" "}
-                {FRESHNESS_OPTIONS.find((f) => f.value === freshness)?.label}
-              </span>
-              <span className="hidden font-mono text-[11px] sm:inline">
-                Press / to focus · Enter to run
-              </span>
-            </div>
-          </form>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+                <span>
+                  Active profile:{" "}
+                  <strong className="font-medium text-[var(--text-secondary)]">
+                    {ROLE_ITEMS.find((r) => r.value === role)?.label}
+                  </strong>{" "}
+                  ·{" "}
+                  {FRESHNESS_OPTIONS.find((f) => f.value === freshness)?.label}
+                </span>
+                <span className="hidden font-mono text-[11px] sm:inline">
+                  Press / to focus · Enter to run
+                </span>
+              </div>
+            </form>
+          </AnimatedGradientBorder>
 
           {/* Honest Live Execution Feedback (when request is in flight) */}
           {loading && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] px-4 py-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--accent-secondary)] border-t-transparent" />
-                  <span className="text-xs font-medium text-[var(--text-primary)]">
-                    Querying <code className="font-mono">POST /api/v1/find</code> for &ldquo;{query.trim()}&rdquo;
+              <div className="space-y-2.5 rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] px-4 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--accent-secondary)] border-t-transparent" />
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                      Querying <code className="font-mono">POST /api/v1/find</code> for &ldquo;{query.trim()}&rdquo;
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs text-[var(--accent-secondary)] tabular-nums">
+                    {(elapsedMs / 1000).toFixed(1)}s elapsed
                   </span>
                 </div>
-                <span className="font-mono text-xs text-[var(--accent-secondary)] tabular-nums">
-                  {(elapsedMs / 1000).toFixed(1)}s elapsed
-                </span>
+                <ProgressBar indeterminate size="xs" />
               </div>
               <SkeletonCard />
               <SkeletonCard />
@@ -944,25 +945,32 @@ export function DiscoveryWorkspace() {
           className="order-2 space-y-4 lg:order-3"
         >
           {/* 3D AI Intelligence Orb Card */}
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
-            <div className="relative h-52 w-full bg-[radial-gradient(circle_at_50%_45%,rgba(139,92,246,0.14),rgba(6,182,212,0.06)_50%,#080B14_92%)]">
-              <DiscoveryOrbCanvas state={orbState} />
-            </div>
+          <DepthSurface maxTilt={1.5}>
+            <AnimatedGradientBorder
+              active={orbState === "searching" || orbState === "analyzing"}
+              className="shadow-[var(--shadow-card)]"
+            >
+              <div className="overflow-hidden rounded-[15px] bg-[var(--bg-surface)]">
+                <div className="relative h-52 w-full bg-[radial-gradient(circle_at_50%_45%,rgba(139,92,246,0.14),rgba(6,182,212,0.06)_50%,#080B14_92%)]">
+                  <DiscoveryOrbCanvas state={orbState} />
+                </div>
 
-            <div className="border-t border-[var(--border-subtle)] px-4 py-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[var(--text-muted)]">
-                  Intelligence Core
-                </span>
-                <span className={`font-mono text-xs font-semibold ${orbMeta.toneClass}`}>
-                  {orbMeta.label}
-                </span>
+                <div className="border-t border-[var(--border-subtle)] px-4 py-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--text-muted)]">
+                      Intelligence Core
+                    </span>
+                    <span className={`font-mono text-xs font-semibold ${orbMeta.toneClass}`}>
+                      {orbMeta.label}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {orbMeta.description}
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {orbMeta.description}
-              </p>
-            </div>
-          </div>
+            </AnimatedGradientBorder>
+          </DepthSurface>
 
           {/* Real Insights / Error / Idle Guidance */}
           {error ? (
@@ -995,7 +1003,10 @@ export function DiscoveryWorkspace() {
                       <p
                         className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${scoreTone(insights.avgTrust)}`}
                       >
-                        {(insights.avgTrust * 100).toFixed(0)}%
+                        <AnimatedCounter
+                          value={Math.round(insights.avgTrust * 100)}
+                          suffix="%"
+                        />
                       </p>
                     </div>
                     <div>
@@ -1003,7 +1014,10 @@ export function DiscoveryWorkspace() {
                       <p
                         className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${scoreTone(insights.avgRelevance)}`}
                       >
-                        {(insights.avgRelevance * 100).toFixed(0)}%
+                        <AnimatedCounter
+                          value={Math.round(insights.avgRelevance * 100)}
+                          suffix="%"
+                        />
                       </p>
                     </div>
                   </div>
@@ -1011,7 +1025,7 @@ export function DiscoveryWorkspace() {
                   <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs">
                     <span className="text-[var(--text-muted)]">Verified dates</span>
                     <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums">
-                      {insights.verifiedDates} / {insights.totalReturned}
+                      <AnimatedCounter value={insights.verifiedDates} /> / {insights.totalReturned}
                     </span>
                   </div>
 

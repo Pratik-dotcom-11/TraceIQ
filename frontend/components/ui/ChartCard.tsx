@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotion } from "framer-motion";
 import {
   Bar,
   BarChart,
@@ -31,6 +32,8 @@ export function ChartCard({
   unit = "",
   emptyLabel = "No telemetry data recorded yet.",
 }: ChartCardProps) {
+  const prefersReduced = useReducedMotion();
+
   return (
     <Card>
       <CardHeader>
@@ -82,6 +85,9 @@ export function ChartCard({
                   fill="url(#traceiqBarGradient)"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={38}
+                  isAnimationActive={!prefersReduced}
+                  animationDuration={600}
+                  animationEasing="ease-out"
                 />
               </BarChart>
             </ResponsiveContainer>

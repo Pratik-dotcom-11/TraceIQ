@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, FileCode2, Layers, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Button, EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui";
+import { AnimatedGradientBorder, Badge, Button, DepthSurface, EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { cn } from "@/lib/utils";
 
@@ -130,7 +130,8 @@ export function InteractiveProductPreview() {
   const stage = STAGES.find((s) => s.key === active) ?? STAGES[0];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)]/92 shadow-[var(--shadow-popover)]">
+    <DepthSurface maxTilt={1.1} className="rounded-2xl">
+      <AnimatedGradientBorder innerClassName="overflow-hidden bg-[var(--bg-surface)]/95 shadow-[var(--shadow-popover)]">
       {/* Window chrome bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/90 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
@@ -270,6 +271,7 @@ export function InteractiveProductPreview() {
           </div>
         </motion.div>
       </AnimatePresence>
-    </div>
+      </AnimatedGradientBorder>
+    </DepthSurface>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -39,6 +40,8 @@ import { KnowledgeGraphCanvas } from "@/components/inspect/KnowledgeGraphCanvas"
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
+  AnimatedCounter,
+  AnimatedGradientBorder,
   Button,
   Card,
   CardContent,
@@ -50,9 +53,11 @@ import {
   ErrorState,
   FadeIn,
   Input,
+  ProgressBar,
   SkeletonCard,
   SkeletonTable,
 } from "@/components/ui";
+import { DURATION, EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/motion";
 import { ApiClientError, inspectPage } from "@/lib/api";
 import { formatLatency, formatTimestamp } from "@/lib/utils";
 import type { InspectResponse, PageSliceSummary, SliceType } from "@/types/api";
@@ -100,6 +105,7 @@ export function InspectWorkspace() {
   const searchParams = useSearchParams();
   const { recordInspect, evidences } = useHistory();
   const { accessToken } = useAuth();
+  const prefersReduced = useReducedMotion();
 
   const initialUrl = searchParams.get("url") ?? "";
   const initialQuery = searchParams.get("query") ?? "";
@@ -341,6 +347,13 @@ export function InspectWorkspace() {
 
       {loading && (
         <div className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] px-4 py-3">
+            <p className="text-xs font-medium text-[var(--text-primary)]">
+              Inspecting structure &amp; addressable slices via{" "}
+              <code className="font-mono text-[var(--accent-secondary)]">POST /api/v1/inspect</code>
+            </p>
+            <ProgressBar indeterminate size="xs" />
+          </div>
           <SkeletonCard />
           <SkeletonTable rows={4} />
         </div>
@@ -447,7 +460,7 @@ export function InspectWorkspace() {
                   <div>
                     <p className="text-[var(--text-muted)]">Payload Footprint</p>
                     <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
-                      {data.metadata.estimated_full_page_tokens.toLocaleString()} est. tokens
+                      <AnimatedCounter value={data.metadata.estimated_full_page_tokens} /> est. tokens
                     </p>
                     <p className="mt-0.5 font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums">
                       {formatBytes(data.metadata.raw_bytes)} raw ·{" "}
@@ -500,19 +513,29 @@ export function InspectWorkspace() {
                     )}
                   </span>
                 </button>
-                {warningsExpanded && (
-                  <ul className="space-y-2 border-t border-[var(--warning)]/15 px-4 py-3 text-xs">
-                    {data.warnings.map((warn, idx) => (
-                      <li key={`${warn.code}-${idx}`} className="flex flex-wrap items-baseline gap-2">
-                        <code className="font-mono text-[11px] font-medium text-[var(--warning)]">
-                          {warn.code}
-                        </code>
-                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                        <span className="text-[var(--text-secondary)]">{warn.message}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <AnimatePresence initial={false}>
+                  {warningsExpanded && (
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={prefersReduced ? undefined : { opacity: 0, height: 0 }}
+                      transition={{ duration: prefersReduced ? 0 : DURATION.fast, ease: EASE_OUT_EXPO }}
+                      className="overflow-hidden"
+                    >
+                      <ul className="space-y-2 border-t border-[var(--warning)]/15 px-4 py-3 text-xs">
+                        {data.warnings.map((warn, idx) => (
+                          <li key={`${warn.code}-${idx}`} className="flex flex-wrap items-baseline gap-2">
+                            <code className="font-mono text-[11px] font-medium text-[var(--warning)]">
+                              {warn.code}
+                            </code>
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-secondary)]">{warn.message}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </FadeIn>
           )}
@@ -520,85 +543,107 @@ export function InspectWorkspace() {
           {/* 3D Relationship Knowledge Graph + Node Inspector */}
           <FadeIn delay={0.06}>
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="overflow-hidden lg:col-span-8">
-                <CardHeader className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <GitBranch className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                      <CardTitle>Structural Relationship Graph</CardTitle>
-                    </div>
-                    <CardDescription className="mt-1 tabular-nums">
-                      {graph.nodes.length} real entities · {graph.edges.length} verified structural links
-                    </CardDescription>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("3d")}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                          viewMode === "3d"
-                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
-                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        <Box className="h-3.5 w-3.5" aria-hidden="true" />
-                        3D Graph
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("2d")}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                          viewMode === "2d"
-                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
-                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        <ListTree className="h-3.5 w-3.5" aria-hidden="true" />
-                        2D Map
-                      </button>
+              <AnimatedGradientBorder
+                active={Boolean(selectedNode)}
+                className="shadow-[var(--shadow-card)] lg:col-span-8"
+              >
+                <Card className="overflow-hidden rounded-[15px] border-0">
+                  <CardHeader className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <GitBranch className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                        <CardTitle>Structural Relationship Graph</CardTitle>
+                      </div>
+                      <CardDescription className="mt-1 tabular-nums">
+                        <AnimatedCounter value={graph.nodes.length} /> real entities ·{" "}
+                        <AnimatedCounter value={graph.edges.length} /> verified structural links
+                      </CardDescription>
                     </div>
 
-                    {viewMode === "3d" && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedNode(null);
-                          setResetSignal((n) => n + 1);
-                        }}
-                        className="whitespace-nowrap"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Reset View
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewMode("3d")}
+                          className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                            viewMode === "3d"
+                              ? "text-[var(--text-primary)]"
+                              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {viewMode === "3d" && (
+                            <motion.span
+                              layoutId="inspect-view-mode"
+                              transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-md bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+                            />
+                          )}
+                          <Box className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="relative z-10">3D Graph</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setViewMode("2d")}
+                          className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                            viewMode === "2d"
+                              ? "text-[var(--text-primary)]"
+                              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {viewMode === "2d" && (
+                            <motion.span
+                              layoutId="inspect-view-mode"
+                              transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-md bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+                            />
+                          )}
+                          <ListTree className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="relative z-10">2D Map</span>
+                        </button>
+                      </div>
+
+                      {viewMode === "3d" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedNode(null);
+                            setResetSignal((n) => n + 1);
+                          }}
+                          className="whitespace-nowrap"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Reset View
+                        </Button>
+                      )}
+                    </div>
+                  </CardHeader>
+
+                  <KnowledgeGraphCanvas
+                    graph={graph}
+                    selectedNodeId={selectedNode?.id ?? null}
+                    onSelectNode={setSelectedNode}
+                    viewMode={viewMode}
+                    resetSignal={resetSignal}
+                  />
+
+                  {/* Category Legend */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/60 px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+                    {activeCategories.map((kind) => (
+                      <span key={kind} className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: NODE_CATEGORY_META[kind].color }}
+                        />
+                        {NODE_CATEGORY_META[kind].label}
+                      </span>
+                    ))}
                   </div>
-                </CardHeader>
-
-                <KnowledgeGraphCanvas
-                  graph={graph}
-                  selectedNodeId={selectedNode?.id ?? null}
-                  onSelectNode={setSelectedNode}
-                  viewMode={viewMode}
-                  resetSignal={resetSignal}
-                />
-
-                {/* Category Legend */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/60 px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
-                  {activeCategories.map((kind) => (
-                    <span key={kind} className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: NODE_CATEGORY_META[kind].color }}
-                      />
-                      {NODE_CATEGORY_META[kind].label}
-                    </span>
-                  ))}
-                </div>
-              </Card>
+                </Card>
+              </AnimatedGradientBorder>
 
               {/* Node Details & Connected Relationship Inspector */}
               <Card className="flex flex-col lg:col-span-4">
@@ -803,13 +848,23 @@ export function InspectWorkspace() {
                         key={tab}
                         type="button"
                         onClick={() => setSliceFilter(tab)}
-                        className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap tabular-nums ${
+                        className={`relative cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap tabular-nums ${
                           sliceFilter === tab
-                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
+                            ? "text-[var(--text-primary)]"
                             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        {tab === "all" ? "All" : `${tab}s`} ({counts[tab]})
+                        {sliceFilter === tab && (
+                          <motion.span
+                            layoutId="inspect-slice-filter"
+                            transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-md bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {tab === "all" ? "All" : `${tab}s`} ({counts[tab]})
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -896,28 +951,41 @@ export function InspectWorkspace() {
                             </div>
                           </div>
 
-                          {isExpanded && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 px-4 py-3 text-xs">
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                                <span>Position #{slice.position}</span>
-                                <span>Relevance {slice.relevance_score.toFixed(3)}</span>
-                                <span>Status {slice.extraction_status}</span>
-                              </div>
+                          <AnimatePresence initial={false}>
+                            {isExpanded && (
+                              <motion.div
+                                initial={prefersReduced ? false : { opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={prefersReduced ? undefined : { opacity: 0, height: 0 }}
+                                transition={{
+                                  duration: prefersReduced ? 0 : DURATION.fast,
+                                  ease: EASE_OUT_EXPO,
+                                }}
+                                className="overflow-hidden"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 px-4 py-3 text-xs">
+                                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                                    <span>Position #{slice.position}</span>
+                                    <span>Relevance {slice.relevance_score.toFixed(3)}</span>
+                                    <span>Status {slice.extraction_status}</span>
+                                  </div>
 
-                              {nodeMap.has(graphNodeId) && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => focusGraphNodeById(graphNodeId)}
-                                  className="whitespace-nowrap"
-                                >
-                                  <Crosshair className="h-3.5 w-3.5" />
-                                  Focus in Graph
-                                </Button>
-                              )}
-                            </div>
-                          )}
+                                  {nodeMap.has(graphNodeId) && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => focusGraphNodeById(graphNodeId)}
+                                      className="whitespace-nowrap"
+                                    >
+                                      <Crosshair className="h-3.5 w-3.5" />
+                                      Focus in Graph
+                                    </Button>
+                                  )}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                       );
                     })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -13,6 +13,7 @@ const SIDEBAR_STORAGE_KEY = "traceiq-sidebar-collapsed";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const backend = useBackendHealth();
@@ -55,6 +56,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Subtle route transition progress shimmer */}
+      {!prefersReduced && (
+        <motion.div
+          key={`route-beam-${pathname}`}
+          aria-hidden="true"
+          initial={{ scaleX: 0, opacity: 0.9 }}
+          animate={{ scaleX: 1, opacity: 0 }}
+          transition={{ duration: 0.52, ease: EASE_OUT_EXPO }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-[image:var(--gradient-brand)]"
+        />
+      )}
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--accent)] focus:px-3 focus:py-2 text-xs font-semibold text-[var(--accent-fg)]"
@@ -83,13 +96,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           backend={backend}
         />
 
-        <div className="flex-1" style={{ perspective: 1400 }}>
+        <div className="flex-1">
           <motion.main
             id="main-content"
             key={pathname}
-            initial={{ opacity: 0, y: 10, rotateX: 0.8 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            transition={{ duration: DURATION.base, ease: EASE_OUT_EXPO }}
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: prefersReduced ? 0 : DURATION.base, ease: EASE_OUT_EXPO }}
             className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-6 sm:py-9 lg:px-10"
           >
             {children}

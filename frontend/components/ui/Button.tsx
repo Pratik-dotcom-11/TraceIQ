@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { SPRING_SNAPPY } from "@/components/ui/motion";
@@ -48,6 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref,
 ) {
+  const prefersReduced = useReducedMotion();
   const isDisabled = Boolean(disabled || loading);
 
   return (
@@ -55,19 +56,28 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       disabled={isDisabled}
-      whileTap={isDisabled ? undefined : { scale: 0.97 }}
-      whileHover={isDisabled || variant === "ghost" ? undefined : { y: -1 }}
+      whileTap={isDisabled || prefersReduced ? undefined : { scale: 0.97 }}
+      whileHover={
+        isDisabled || variant === "ghost" || prefersReduced ? undefined : { y: -1 }
+      }
       transition={SPRING_SNAPPY}
       className={cn(
-        "relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap transition-[background-color,border-color,color,box-shadow,filter] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:pointer-events-none disabled:opacity-45",
+        "group relative inline-flex shrink-0 cursor-pointer items-center justify-center overflow-hidden whitespace-nowrap transition-[background-color,border-color,color,box-shadow,filter] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:pointer-events-none disabled:opacity-45",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         className,
       )}
       {...(props as HTMLMotionProps<"button">)}
     >
-      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-      {children}
+      {/* Subtle compositor sheen sweep across primary CTA on hover */}
+      {variant === "primary" && !isDisabled && !prefersReduced && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-full w-1/2 skew-x-[-20deg] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.22),transparent)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[400%]"
+        />
+      )}
+      {loading && <Loader2 className="relative z-10 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+      <span className="relative z-10 inline-flex items-center gap-[inherit]">{children}</span>
     </motion.button>
   );
 });

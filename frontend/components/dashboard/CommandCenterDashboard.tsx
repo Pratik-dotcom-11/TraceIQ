@@ -32,6 +32,7 @@ import { AnimatedCounter } from "@/components/dashboard/AnimatedCounter";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
+  AnimatedGradientBorder,
   Button,
   Card,
   CardContent,
@@ -43,6 +44,8 @@ import {
   ErrorState,
   HoverLift,
   Input,
+  Magnetic,
+  ScrollReveal,
   Select,
   StaggerGroup,
   StaggerItem,
@@ -683,12 +686,14 @@ export function CommandCenterDashboard() {
               Refresh Status
             </Button>
 
-            <Link href="/search">
-              <Button variant="primary" size="sm">
-                Start Discovery
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            <Magnetic>
+              <Link href="/search">
+                <Button variant="primary" size="sm">
+                  Start Discovery
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </Magnetic>
           </div>
         </div>
 
@@ -700,9 +705,9 @@ export function CommandCenterDashboard() {
           />
         )}
 
-        {/* Primary Discovery Launch Console with subtle 3D DepthSurface */}
-        <DepthSurface maxTilt={1.25} className="rounded-xl">
-          <div className="relative overflow-hidden rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)]/95 p-5 shadow-[var(--shadow-card)] backdrop-blur-md sm:p-6">
+        {/* Primary Discovery Launch Console with subtle 3D DepthSurface & Animated Gradient Border */}
+        <DepthSurface maxTilt={1.25} className="rounded-2xl">
+          <AnimatedGradientBorder innerClassName="relative overflow-hidden bg-[var(--bg-surface)]/95 p-5 shadow-[var(--shadow-card)] sm:p-6">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.16),rgba(6,182,212,0.08)_50%,transparent_75%)]"
@@ -756,7 +761,7 @@ export function CommandCenterDashboard() {
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
-          </div>
+          </AnimatedGradientBorder>
         </DepthSurface>
       </section>
 
@@ -813,31 +818,33 @@ export function CommandCenterDashboard() {
       {/* ==================================================================== */}
       {/* SECTION 3: INTERACTIVE ANALYTICS SUITE                               */}
       {/* ==================================================================== */}
-      <section className="space-y-3" aria-label="Retrieval analytics">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-[var(--font-display)] text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              Telemetry &amp; Retrieval Analytics
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              Live response latency, endpoint breakdown, and operation proportions.
-            </p>
+      <ScrollReveal>
+        <section className="space-y-3" aria-label="Retrieval analytics">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-[var(--font-display)] text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                Telemetry &amp; Retrieval Analytics
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Live response latency, endpoint breakdown, and operation proportions.
+              </p>
+            </div>
+            {useRemote && (
+              <span className="font-mono text-[11px] text-[var(--success)]">
+                Synced with Supabase history
+              </span>
+            )}
           </div>
-          {useRemote && (
-            <span className="font-mono text-[11px] text-[var(--success)]">
-              Synced with Supabase history
-            </span>
-          )}
-        </div>
 
-        <AnalyticsCharts
-          latencyTrend={latencyTrend}
-          stageLatencyBars={stageLatencyBars}
-          roleBreakdownBars={roleBreakdownBars}
-          operationMix={operationMix}
-          avgLatencyMs={avgLatencyMs}
-        />
-      </section>
+          <AnalyticsCharts
+            latencyTrend={latencyTrend}
+            stageLatencyBars={stageLatencyBars}
+            roleBreakdownBars={roleBreakdownBars}
+            operationMix={operationMix}
+            avgLatencyMs={avgLatencyMs}
+          />
+        </section>
+      </ScrollReveal>
 
       {/* ==================================================================== */}
       {/* SECTION 4 & 5: RECENT ACTIVITY TIMELINE & RECENT DISCOVERIES         */}
@@ -978,40 +985,42 @@ export function CommandCenterDashboard() {
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-14"
             />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <StaggerGroup inView stagger={0.05} className="grid gap-3 sm:grid-cols-2">
               {discoveryItems.map((item) => (
-                <DepthSurface key={item.id} maxTilt={1.75} className="h-full rounded-xl">
-                  <HoverLift lift={-2} className="h-full">
-                    <Link
-                      href={item.href}
-                      className="group relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-hover)]/75 hover:shadow-[var(--shadow-card-hover)]"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                          <span className="font-medium text-[var(--accent-hover)]">
-                            {item.type}
-                          </span>
-                          <ArrowUpRight
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]"
-                            aria-hidden="true"
-                          />
+                <StaggerItem key={item.id} className="h-full">
+                  <DepthSurface maxTilt={1.75} className="h-full rounded-xl">
+                    <HoverLift lift={-2} className="h-full">
+                      <Link
+                        href={item.href}
+                        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-hover)]/75 hover:shadow-[var(--shadow-card-hover)]"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                            <span className="font-medium text-[var(--accent-hover)]">
+                              {item.type}
+                            </span>
+                            <ArrowUpRight
+                              className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <p className="mt-2 line-clamp-2 text-[13.5px] font-medium leading-snug text-[var(--text-primary)]">
+                            {item.title}
+                          </p>
                         </div>
-                        <p className="mt-2 line-clamp-2 text-[13.5px] font-medium leading-snug text-[var(--text-primary)]">
-                          {item.title}
-                        </p>
-                      </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-muted)]">
-                        <span className="truncate font-mono">{item.target}</span>
-                        <span className="shrink-0 font-mono tabular-nums">
-                          {item.meta}
-                        </span>
-                      </div>
-                    </Link>
-                  </HoverLift>
-                </DepthSurface>
+                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-muted)]">
+                          <span className="truncate font-mono">{item.target}</span>
+                          <span className="shrink-0 font-mono tabular-nums">
+                            {item.meta}
+                          </span>
+                        </div>
+                      </Link>
+                    </HoverLift>
+                  </DepthSurface>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGroup>
           )}
         </div>
       </section>
@@ -1043,14 +1052,15 @@ export function CommandCenterDashboard() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerGroup inView stagger={0.05} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {pipelineModules.map((mod) => {
             const Icon = mod.icon;
             const isReady = mod.status === "ok" && mod.configured;
             const isChecking = mod.status === "checking";
 
             return (
-              <HoverLift key={mod.id} lift={-2}>
+              <StaggerItem key={mod.id} className="h-full">
+                <HoverLift lift={-2} className="h-full">
                 <div className="flex h-full flex-col justify-between rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
                   <div className="flex items-start justify-between gap-2">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-hover)]">
@@ -1091,10 +1101,11 @@ export function CommandCenterDashboard() {
                     </span>
                   </div>
                 </div>
-              </HoverLift>
+                </HoverLift>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGroup>
 
         {/* Quick Actions */}
         <div className="grid gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-4">

@@ -9,6 +9,7 @@ import {
   Play,
   RefreshCw,
 } from "lucide-react";
+import { useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bar,
@@ -23,6 +24,8 @@ import {
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
+  AnimatedCounter,
+  AnimatedGradientBorder,
   Button,
   Card,
   CardContent,
@@ -32,10 +35,15 @@ import {
   ChartCard,
   EmptyState,
   ErrorState,
+  FadeIn,
   Input,
   Modal,
+  ProgressBar,
+  ScrollReveal,
   Select,
   SkeletonCard,
+  StaggerGroup,
+  StaggerItem,
   Table,
   TableBody,
   TableCell,
@@ -74,6 +82,7 @@ function pctRaw(value: number | null | undefined): string {
 export default function BenchmarksPage() {
   const { user, accessToken } = useAuth();
   const { toast } = useToast();
+  const prefersReduced = useReducedMotion();
 
   const [dataset, setDataset] = useState<BenchmarkDatasetResponse | null>(null);
   const [datasetError, setDatasetError] = useState<ApiClientError | null>(null);
@@ -241,20 +250,21 @@ export default function BenchmarksPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-            <span className="font-medium text-[var(--accent)]">Evaluation lab</span>
-            {dataset && (
-              <>
-                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  v{dataset.dataset_version} · {dataset.total_queries} queries · sha256:
-                  {dataset.dataset_sha256.slice(0, 10)}
-                </span>
-              </>
-            )}
-          </div>
+      <FadeIn>
+        <section className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="font-medium text-[var(--accent)]">Evaluation lab</span>
+              {dataset && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    v{dataset.dataset_version} · <AnimatedCounter value={dataset.total_queries} /> queries · sha256:
+                    {dataset.dataset_sha256.slice(0, 10)}
+                  </span>
+                </>
+              )}
+            </div>
           <h2 className="mt-1.5 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
             Benchmarks &amp; Evaluation Suite
           </h2>
@@ -272,6 +282,7 @@ export default function BenchmarksPage() {
           Reload Dataset
         </Button>
       </section>
+      </FadeIn>
 
       {datasetError && (
         <ErrorState
@@ -283,43 +294,56 @@ export default function BenchmarksPage() {
       )}
 
       {/* Run Controls */}
-      <Card className="border-[var(--accent-border)]">
-        <CardHeader>
-          <CardTitle>Run Reproducible Live Benchmark</CardTitle>
-          <CardDescription>
-            Requires an authenticated session and live Tavily API credentials in{" "}
-            <code className="font-mono text-xs">backend/.env</code>. Results persist to Supabase{" "}
-            <code className="font-mono text-xs">benchmark_runs</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 pt-4 md:grid-cols-[1fr_180px_auto] md:items-end">
-          <Input
-            label="Run Name"
-            value={runName}
-            onChange={(e) => setRunName(e.target.value)}
-            placeholder="TraceIQ v1 Evaluation"
-          />
-          <Select
-            label="Query Subset"
-            value={limit}
-            onChange={(e) => setLimit(e.target.value)}
-            options={[
-              { value: "3", label: "First 3 queries" },
-              { value: "5", label: "First 5 queries" },
-              { value: "10", label: "First 10 queries" },
-              { value: "20", label: "All 20 queries" },
-            ]}
-          />
-          <Button
-            variant="primary"
-            loading={running}
-            onClick={() => void handleRunBenchmark()}
-          >
-            {!running && <Play className="h-3.5 w-3.5" />}
-            Run Benchmark
-          </Button>
-        </CardContent>
-      </Card>
+      <FadeIn delay={0.04}>
+        <AnimatedGradientBorder active={running}>
+          <Card className="rounded-[15px] border-0">
+            <CardHeader>
+              <CardTitle>Run Reproducible Live Benchmark</CardTitle>
+              <CardDescription>
+                Requires an authenticated session and live Tavily API credentials in{" "}
+                <code className="font-mono text-xs">backend/.env</code>. Results persist to Supabase{" "}
+                <code className="font-mono text-xs">benchmark_runs</code>.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4">
+              <div className="grid gap-3 md:grid-cols-[1fr_180px_auto] md:items-end">
+                <Input
+                  label="Run Name"
+                  value={runName}
+                  onChange={(e) => setRunName(e.target.value)}
+                  placeholder="TraceIQ v1 Evaluation"
+                />
+                <Select
+                  label="Query Subset"
+                  value={limit}
+                  onChange={(e) => setLimit(e.target.value)}
+                  options={[
+                    { value: "3", label: "First 3 queries" },
+                    { value: "5", label: "First 5 queries" },
+                    { value: "10", label: "First 10 queries" },
+                    { value: "20", label: "All 20 queries" },
+                  ]}
+                />
+                <Button
+                  variant="primary"
+                  loading={running}
+                  onClick={() => void handleRunBenchmark()}
+                >
+                  {!running && <Play className="h-3.5 w-3.5" />}
+                  Run Benchmark
+                </Button>
+              </div>
+              {running && (
+                <ProgressBar
+                  indeterminate
+                  size="xs"
+                  label={`Evaluating ${limit} query cases against live pipeline…`}
+                />
+              )}
+            </CardContent>
+          </Card>
+        </AnimatedGradientBorder>
+      </FadeIn>
 
       {runError && (
         <ErrorState
@@ -330,156 +354,200 @@ export default function BenchmarksPage() {
       )}
 
       {/* Flat Hairline-Divided Benchmark KPI Strip */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            {activeRun ? `Run Overview: ${activeRun.benchmark_name}` : "Run Overview (Awaiting Live Run)"}
-          </h3>
-          {activeRun && (
-            <span
-              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                activeRun.persisted ? "text-[var(--success)]" : "text-[var(--warning)]"
-              }`}
-            >
-              <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              {activeRun.persisted ? "Saved in Supabase" : "Not persisted"}
-            </span>
-          )}
-        </div>
-
-        <div className="grid divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4">
-          <div className="p-5 sm:border-b sm:border-r sm:border-[var(--border-subtle)] xl:border-b-0">
-            <p className="text-xs text-[var(--text-muted)]">Auto · Precision@5 / NDCG@5</p>
-            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-              {pct(auto.mean_precision_at_5)} / {pct(auto.mean_ndcg_at_5)}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-              Recall@5: {pct(auto.mean_recall_at_5)}
-            </p>
+      <ScrollReveal>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {activeRun ? `Run Overview: ${activeRun.benchmark_name}` : "Run Overview (Awaiting Live Run)"}
+            </h3>
+            {activeRun && (
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                  activeRun.persisted ? "text-[var(--success)]" : "text-[var(--warning)]"
+                }`}
+              >
+                <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                {activeRun.persisted ? "Saved in Supabase" : "Not persisted"}
+              </span>
+            )}
           </div>
 
-          <div className="p-5 sm:border-b sm:border-[var(--border-subtle)] xl:border-b-0 xl:border-r">
-            <p className="text-xs text-[var(--text-muted)]">Auto · Content Reduction</p>
-            <p className="mt-2 font-mono text-xl font-semibold text-[var(--accent)] tabular-nums">
-              {pctRaw(auto.mean_content_reduction_pct)}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-              {auto.mean_tokens_returned != null
-                ? `${Math.round(Number(auto.mean_tokens_returned))} vs ${Math.round(
-                    Number(baseline.mean_tokens_returned ?? 0),
-                  )} tok`
-                : "No measurement yet"}
-            </p>
-          </div>
+          <StaggerGroup
+            inView
+            className="grid divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4"
+          >
+            <StaggerItem className="p-5 sm:border-b sm:border-r sm:border-[var(--border-subtle)] xl:border-b-0">
+              <p className="text-xs text-[var(--text-muted)]">Auto · Precision@5 / NDCG@5</p>
+              <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+                {pct(auto.mean_precision_at_5)} / {pct(auto.mean_ndcg_at_5)}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                Recall@5: {pct(auto.mean_recall_at_5)}
+              </p>
+            </StaggerItem>
 
-          <div className="p-5 sm:border-r sm:border-[var(--border-subtle)]">
-            <p className="text-xs text-[var(--text-muted)]">Auto · Mean Total Latency</p>
-            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-              {formatLatency(auto.mean_total_latency_ms)}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-              Baseline: {formatLatency(baseline.mean_total_latency_ms)}
-            </p>
-          </div>
+            <StaggerItem className="p-5 sm:border-b sm:border-[var(--border-subtle)] xl:border-b-0 xl:border-r">
+              <p className="text-xs text-[var(--text-muted)]">Auto · Content Reduction</p>
+              <p className="mt-2 font-mono text-xl font-semibold text-[var(--accent)] tabular-nums">
+                {pctRaw(auto.mean_content_reduction_pct)}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                {auto.mean_tokens_returned != null
+                  ? `${Math.round(Number(auto.mean_tokens_returned))} vs ${Math.round(
+                      Number(baseline.mean_tokens_returned ?? 0),
+                    )} tok`
+                  : "No measurement yet"}
+              </p>
+            </StaggerItem>
 
-          <div className="p-5">
-            <p className="text-xs text-[var(--text-muted)]">Human Judgments (Separate)</p>
-            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-              {activeRun
-                ? `${human.reviewed_count ?? 0} / ${activeRun.metrics.total_cases}`
-                : "0 / 20"}
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-              Relevance: {pct(human.mean_relevance_score)}
-            </p>
-          </div>
-        </div>
-      </section>
+            <StaggerItem className="p-5 sm:border-r sm:border-[var(--border-subtle)]">
+              <p className="text-xs text-[var(--text-muted)]">Auto · Mean Total Latency</p>
+              <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+                {formatLatency(auto.mean_total_latency_ms)}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                Baseline: {formatLatency(baseline.mean_total_latency_ms)}
+              </p>
+            </StaggerItem>
+
+            <StaggerItem className="p-5">
+              <p className="text-xs text-[var(--text-muted)]">Human Judgments (Separate)</p>
+              <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+                {activeRun ? (
+                  <>
+                    <AnimatedCounter value={human.reviewed_count ?? 0} /> /{" "}
+                    {activeRun.metrics.total_cases}
+                  </>
+                ) : (
+                  "0 / 20"
+                )}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                Relevance: {pct(human.mean_relevance_score)}
+              </p>
+            </StaggerItem>
+          </StaggerGroup>
+        </section>
+      </ScrollReveal>
 
       {/* Charts */}
-      <section className="grid gap-4 lg:grid-cols-3">
-        <ChartCard
-          title="Quality Metrics (%)"
-          description="Automatic retrieval & slice quality scores."
-          data={qualityChartData}
-          unit="%"
-          emptyLabel="Run a live benchmark to display quality bars."
-        />
+      <ScrollReveal delay={0.05}>
+        <section className="grid gap-4 lg:grid-cols-3">
+          <ChartCard
+            title="Quality Metrics (%)"
+            description="Automatic retrieval & slice quality scores."
+            data={qualityChartData}
+            unit="%"
+            emptyLabel="Run a live benchmark to display quality bars."
+          />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Latency: Baseline vs. TraceIQ (ms)</CardTitle>
-            <CardDescription>Measured monotonic execution times.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {comparisonRows.length === 0 ? (
-              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
-                Run a live benchmark to compare latency.
-              </div>
-            ) : (
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={comparisonRows}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
-                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
-                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} unit="ms" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        boxShadow: "var(--shadow-popover)",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "11px" }} />
-                    <Bar dataKey="baselineMs" name="Baseline" fill="var(--warning)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="traceiqMs" name="TraceIQ" fill="var(--accent)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Latency: Baseline vs. TraceIQ (ms)</CardTitle>
+              <CardDescription>Measured monotonic execution times.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {comparisonRows.length === 0 ? (
+                <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
+                  Run a live benchmark to compare latency.
+                </div>
+              ) : (
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={comparisonRows}>
+                      <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+                      <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
+                      <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} unit="ms" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--bg-elevated)",
+                          borderColor: "var(--border-default)",
+                          borderRadius: "10px",
+                          fontSize: "12px",
+                          fontFamily: "var(--font-mono)",
+                          boxShadow: "var(--shadow-popover)",
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar
+                        dataKey="baselineMs"
+                        name="Baseline"
+                        fill="var(--warning)"
+                        radius={[4, 4, 0, 0]}
+                        isAnimationActive={!prefersReduced}
+                        animationDuration={550}
+                        animationEasing="ease-out"
+                      />
+                      <Bar
+                        dataKey="traceiqMs"
+                        name="TraceIQ"
+                        fill="var(--accent)"
+                        radius={[4, 4, 0, 0]}
+                        isAnimationActive={!prefersReduced}
+                        animationDuration={550}
+                        animationEasing="ease-out"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Tokens Returned (Reduction)</CardTitle>
-            <CardDescription>Full-page baseline vs. opened slice.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {comparisonRows.length === 0 ? (
-              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
-                Run a live benchmark to measure token reduction.
-              </div>
-            ) : (
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={comparisonRows}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
-                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
-                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        boxShadow: "var(--shadow-popover)",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "11px" }} />
-                    <Bar dataKey="baselineTokens" name="Baseline" fill="var(--danger)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="sliceTokens" name="TraceIQ Slice" fill="var(--success)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+          <Card>
+            <CardHeader>
+              <CardTitle>Tokens Returned (Reduction)</CardTitle>
+              <CardDescription>Full-page baseline vs. opened slice.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {comparisonRows.length === 0 ? (
+                <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
+                  Run a live benchmark to measure token reduction.
+                </div>
+              ) : (
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={comparisonRows}>
+                      <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+                      <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
+                      <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--bg-elevated)",
+                          borderColor: "var(--border-default)",
+                          borderRadius: "10px",
+                          fontSize: "12px",
+                          fontFamily: "var(--font-mono)",
+                          boxShadow: "var(--shadow-popover)",
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar
+                        dataKey="baselineTokens"
+                        name="Baseline"
+                        fill="var(--danger)"
+                        radius={[4, 4, 0, 0]}
+                        isAnimationActive={!prefersReduced}
+                        animationDuration={550}
+                        animationEasing="ease-out"
+                      />
+                      <Bar
+                        dataKey="sliceTokens"
+                        name="TraceIQ Slice"
+                        fill="var(--success)"
+                        radius={[4, 4, 0, 0]}
+                        isAnimationActive={!prefersReduced}
+                        animationDuration={550}
+                        animationEasing="ease-out"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      </ScrollReveal>
 
       {/* Query-Level Results & Failure Reports */}
       {activeRun && (

@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/motion";
+import { DURATION, EASE_OUT_EXPO, SPRING_SNAPPY } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -26,6 +26,8 @@ export function Modal({
   footer,
   className,
 }: ModalProps) {
+  const prefersReduced = useReducedMotion();
+
   useEffect(() => {
     if (!open) return;
 
@@ -48,10 +50,10 @@ export function Modal({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div
             aria-hidden="true"
-            initial={{ opacity: 0 }}
+            initial={prefersReduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+            exit={prefersReduced ? undefined : { opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0 : DURATION.fast, ease: EASE_OUT_EXPO }}
             onClick={onClose}
             className="absolute inset-0 bg-[#04060c]/72 backdrop-blur-md"
           />
@@ -59,10 +61,10 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 6 }}
-            transition={SPRING_SNAPPY}
+            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 6 }}
+            transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
             className={cn(
               "glass-elevated relative z-10 w-full max-w-lg overflow-hidden rounded-2xl",
               className,
@@ -92,7 +94,14 @@ export function Modal({
               </Button>
             </div>
 
-            <div className="max-h-[68vh] overflow-y-auto px-5 py-4">{children}</div>
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: prefersReduced ? 0 : 0.2, delay: prefersReduced ? 0 : 0.04, ease: EASE_OUT_EXPO }}
+              className="max-h-[68vh] overflow-y-auto px-5 py-4"
+            >
+              {children}
+            </motion.div>
 
             {footer && (
               <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/55 px-5 py-3.5">

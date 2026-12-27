@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,9 +20,12 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  FadeIn,
   Input,
   Modal,
+  ScrollReveal,
   SkeletonTable,
+  SPRING_SNAPPY,
   Table,
   TableBody,
   TableCell,
@@ -42,6 +46,7 @@ export default function HistoryPage() {
   const { user, accessToken } = useAuth();
   const { searches: localSearches, evidences: localEvidences, clearHistory } = useHistory();
   const { toast } = useToast();
+  const prefersReduced = useReducedMotion();
 
   const [tab, setTab] = useState<"all" | "searches" | "evidence">("all");
   const [filterText, setFilterText] = useState("");
@@ -208,47 +213,58 @@ export default function HistoryPage() {
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
-            {([
-              { id: "all", label: `All (${searchesToRender.length + retrievalsToRender.length})` },
-              { id: "searches", label: `Searches (${searchesToRender.length})` },
-              { id: "evidence", label: `Retrieved (${retrievalsToRender.length})` },
-            ] as const).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap tabular-nums ${
-                  tab === item.id
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <FadeIn>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+              {([
+                { id: "all", label: `All (${searchesToRender.length + retrievalsToRender.length})` },
+                { id: "searches", label: `Searches (${searchesToRender.length})` },
+                { id: "evidence", label: `Retrieved (${retrievalsToRender.length})` },
+              ] as const).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`relative cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap tabular-nums ${
+                    tab === item.id
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {tab === item.id && (
+                    <motion.span
+                      layoutId="history-tab"
+                      transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-md bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              ))}
+            </div>
 
-          <div className="w-full sm:w-72">
-            <Input
-              placeholder="Filter by query, URL, or slice_id..."
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-            />
+            <div className="w-full sm:w-72">
+              <Input
+                placeholder="Filter by query, URL, or slice_id..."
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                leftIcon={<Search className="h-3.5 w-3.5" />}
+              />
+            </div>
           </div>
-        </div>
+        </FadeIn>
 
         {remoteLoading ? (
           <SkeletonTable rows={4} />
         ) : (
           <div className="space-y-8">
             {(tab === "all" || tab === "searches") && (
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                  Previous Searches ({searchesToRender.length})
-                </h3>
+              <ScrollReveal>
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                    Previous Searches ({searchesToRender.length})
+                  </h3>
 
                 {searchesToRender.length === 0 ? (
                   <EmptyState
@@ -333,13 +349,15 @@ export default function HistoryPage() {
                   </Table>
                 )}
               </section>
+              </ScrollReveal>
             )}
 
             {(tab === "all" || tab === "evidence") && (
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                  Inspected Sources &amp; Evidence ({retrievalsToRender.length})
-                </h3>
+              <ScrollReveal delay={0.04}>
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                    Inspected Sources &amp; Evidence ({retrievalsToRender.length})
+                  </h3>
 
                 {retrievalsToRender.length === 0 ? (
                   <EmptyState
@@ -452,6 +470,7 @@ export default function HistoryPage() {
                   </Table>
                 )}
               </section>
+              </ScrollReveal>
             )}
           </div>
         )}

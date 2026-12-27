@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -17,12 +18,16 @@ import {
   YAxis,
 } from "recharts";
 import {
+  AnimatedCounter,
   Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  DURATION,
+  EASE_OUT_EXPO,
+  SPRING_SNAPPY,
 } from "@/components/ui";
 
 export interface LatencyPoint {
@@ -100,6 +105,7 @@ export function AnalyticsCharts({
   operationMix,
   avgLatencyMs,
 }: AnalyticsChartsProps) {
+  const prefersReduced = useReducedMotion();
   const [barMode, setBarMode] = useState<"stage" | "role">("stage");
   const activeBars = barMode === "stage" ? stageLatencyBars : roleBreakdownBars;
   const barUnit = barMode === "stage" ? " ms" : " runs";
@@ -119,7 +125,11 @@ export function AnalyticsCharts({
           <div className="shrink-0 text-right">
             <p className="text-[11px] text-[var(--text-muted)]">Average</p>
             <p className="font-mono text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-              {avgLatencyMs !== null ? `${Math.round(avgLatencyMs)} ms` : "—"}
+              {avgLatencyMs !== null ? (
+                <AnimatedCounter value={Math.round(avgLatencyMs)} suffix=" ms" />
+              ) : (
+                "—"
+              )}
             </p>
           </div>
         </CardHeader>
@@ -185,7 +195,9 @@ export function AnalyticsCharts({
                       stroke: "#080B14",
                       strokeWidth: 2,
                     }}
+                    isAnimationActive={!prefersReduced}
                     animationDuration={650}
+                    animationEasing="ease-out"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -212,84 +224,97 @@ export function AnalyticsCharts({
             aria-label="Bar chart breakdown mode"
             className="inline-flex shrink-0 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={barMode === "stage"}
-              onClick={() => setBarMode("stage")}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                barMode === "stage"
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Stage
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={barMode === "role"}
-              onClick={() => setBarMode("role")}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                barMode === "role"
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Role
-            </button>
+            {(["stage", "role"] as const).map((mode) => {
+              const active = barMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setBarMode(mode)}
+                  className={`relative cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap ${
+                    active
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="dashboard-bar-mode"
+                      transition={prefersReduced ? { duration: 0 } : SPRING_SNAPPY}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-md bg-[var(--bg-elevated)] shadow-[var(--shadow-xs)]"
+                    />
+                  )}
+                  <span className="relative z-10">{mode === "stage" ? "Stage" : "Role"}</span>
+                </button>
+              );
+            })}
           </div>
         </CardHeader>
         <CardContent className="pt-4">
-          {activeBars.length === 0 ? (
-            <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)]">
-              No {barMode === "stage" ? "endpoint latency" : "role search"} records available yet.
-            </div>
-          ) : (
-            <div className="h-60 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={activeBars}
-                  margin={{ top: 10, right: 10, left: -14, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="traceiqCmdBarGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#06B6D4" stopOpacity={0.8} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray="2 4"
-                    stroke="var(--border-subtle)"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
-                    axisLine={{ stroke: "var(--border-subtle)" }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: "var(--accent-muted)", opacity: 0.45 }}
-                    content={<GlassChartTooltip unit={barUnit} />}
-                  />
-                  <Bar
-                    dataKey="value"
-                    fill="url(#traceiqCmdBarGrad)"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={42}
-                    animationDuration={600}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={barMode}
+              initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: prefersReduced ? 0 : DURATION.fast, ease: EASE_OUT_EXPO }}
+            >
+              {activeBars.length === 0 ? (
+                <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 px-4 text-center text-xs text-[var(--text-muted)]">
+                  No {barMode === "stage" ? "endpoint latency" : "role search"} records available yet.
+                </div>
+              ) : (
+                <div className="h-60 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={activeBars}
+                      margin={{ top: 10, right: 10, left: -14, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="traceiqCmdBarGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.95} />
+                          <stop offset="100%" stopColor="#06B6D4" stopOpacity={0.8} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="2 4"
+                        stroke="var(--border-subtle)"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
+                        axisLine={{ stroke: "var(--border-subtle)" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
+                        axisLine={false}
+                        tickLine={false}
+                        allowDecimals={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "var(--accent-muted)", opacity: 0.45 }}
+                        content={<GlassChartTooltip unit={barUnit} />}
+                      />
+                      <Bar
+                        dataKey="value"
+                        fill="url(#traceiqCmdBarGrad)"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={42}
+                        isAnimationActive={!prefersReduced}
+                        animationDuration={550}
+                        animationEasing="ease-out"
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </CardContent>
       </Card>
 
@@ -319,7 +344,9 @@ export function AnalyticsCharts({
                       outerRadius={68}
                       paddingAngle={4}
                       stroke="none"
+                      isAnimationActive={!prefersReduced}
                       animationDuration={650}
+                      animationEasing="ease-out"
                     >
                       {operationMix.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
@@ -331,7 +358,7 @@ export function AnalyticsCharts({
 
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <span className="font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
-                    {totalOperations}
+                    <AnimatedCounter value={totalOperations} />
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">Operations</span>
                 </div>
@@ -351,7 +378,7 @@ export function AnalyticsCharts({
                       </span>
                     </div>
                     <p className="mt-0.5 font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                      {item.value}
+                      <AnimatedCounter value={item.value} />
                     </p>
                   </div>
                 ))}

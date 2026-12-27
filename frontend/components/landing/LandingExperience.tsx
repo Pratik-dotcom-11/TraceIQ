@@ -24,7 +24,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AmbientBackdrop } from "@/components/landing/AmbientBackdrop";
 import { InteractiveProductPreview } from "@/components/landing/InteractiveProductPreview";
-import { Badge, Button, Card, ThemeToggle } from "@/components/ui";
+import {
+  AnimatedGradientBorder,
+  Badge,
+  Button,
+  Card,
+  DepthSurface,
+  FloatingElement,
+  Magnetic,
+  ThemeToggle,
+} from "@/components/ui";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -215,28 +224,51 @@ export function LandingExperience() {
     if (prefersReduced || !rootRef.current) return;
 
     const ctx = gsap.context(() => {
-      // Hero entrance timeline
-      gsap.from("[data-hero-reveal]", {
-        y: 26,
-        opacity: 0,
-        duration: 0.9,
-        ease: "power3.out",
-        stagger: 0.09,
-        clearProps: "transform",
-      });
+      // Hero entrance choreography
+      const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroTl
+        .from("[data-hero-reveal]", {
+          y: 24,
+          opacity: 0,
+          duration: 0.85,
+          stagger: 0.085,
+          clearProps: "transform",
+        })
+        .from(
+          "[data-hero-orb]",
+          {
+            scale: 0.91,
+            opacity: 0,
+            duration: 1.1,
+            ease: "power2.out",
+            clearProps: "transform",
+          },
+          "-=0.65",
+        )
+        .from(
+          "[data-hero-float]",
+          {
+            scale: 0.85,
+            opacity: 0,
+            duration: 0.7,
+            stagger: 0.1,
+            clearProps: "transform",
+          },
+          "-=0.6",
+        );
 
-      gsap.from("[data-hero-orb]", {
-        scale: 0.9,
-        opacity: 0,
-        duration: 1.2,
-        delay: 0.12,
-        ease: "power2.out",
-        clearProps: "transform",
+      // Weightless vertical pulse on scroll indicator arrow
+      gsap.to("[data-scroll-cue]", {
+        y: 5,
+        duration: 1.45,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
       });
 
       // Subtle parallax on hero orb while scrolling out of hero
       gsap.to("[data-hero-orb]", {
-        yPercent: 14,
+        yPercent: 12,
         ease: "none",
         scrollTrigger: {
           trigger: "[data-hero-section]",
@@ -246,12 +278,25 @@ export function LandingExperience() {
         },
       });
 
+      // Pipeline beam draw on scroll
+      gsap.from("[data-workflow-beam]", {
+        scaleX: 0,
+        transformOrigin: "left center",
+        duration: 1.0,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-workflow-beam]",
+          start: "top 86%",
+          once: true,
+        },
+      });
+
       // Generic section reveal animations
       gsap.utils.toArray<HTMLElement>("[data-scroll-section]").forEach((section) => {
         gsap.from(section, {
-          y: 34,
+          y: 30,
           opacity: 0,
-          duration: 0.8,
+          duration: 0.75,
           ease: "power3.out",
           clearProps: "transform",
           scrollTrigger: {
@@ -285,9 +330,9 @@ export function LandingExperience() {
       gsap.utils.toArray<HTMLElement>("[data-parallax-card]").forEach((card) => {
         gsap.fromTo(
           card,
-          { y: 24 },
+          { y: 20 },
           {
-            y: -24,
+            y: -20,
             ease: "none",
             scrollTrigger: {
               trigger: card,
@@ -419,19 +464,23 @@ export function LandingExperience() {
               </p>
 
               <div data-hero-reveal className="mt-9 flex flex-wrap items-center gap-3.5">
-                <Link href="/dashboard">
-                  <Button variant="primary" size="lg">
-                    Start Exploring
-                    <ArrowRight className="h-4 w-4" />
+                <Magnetic>
+                  <Link href="/dashboard">
+                    <Button variant="primary" size="lg">
+                      Start Exploring
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </Magnetic>
+                <Magnetic strength={0.18} maxOffset={5}>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    onClick={() => scrollToSection("what-is-traceiq")}
+                  >
+                    Discover Trace IQ
                   </Button>
-                </Link>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => scrollToSection("what-is-traceiq")}
-                >
-                  Discover Trace IQ
-                </Button>
+                </Magnetic>
               </div>
 
               <div
@@ -444,12 +493,58 @@ export function LandingExperience() {
               </div>
             </div>
 
-            {/* Interactive 3D AI Intelligence Orb */}
+            {/* Interactive 3D AI Intelligence Orb + Weightless Orbital Callouts */}
             <div
               data-hero-orb
               className="relative mx-auto aspect-square w-full max-w-[560px] lg:max-w-[620px]"
             >
               <IntelligenceOrbCanvas />
+
+              {/* Subtle floating AI stage indicators (desktop frame edges, zero WebGL overlay blur) */}
+              <div
+                data-hero-float
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2 top-10 hidden sm:block"
+              >
+                <FloatingElement amplitude={5} duration={5.2}>
+                  <div className="rounded-xl border border-[var(--accent-border)] bg-[#0D1220]/90 px-3 py-2 shadow-[var(--shadow-card)]">
+                    <p className="font-mono text-[10px] text-[var(--accent-hover)]">01 · FIND</p>
+                    <p className="text-[11px] font-medium text-[var(--text-primary)]">
+                      Intent &amp; Trust Scoring
+                    </p>
+                  </div>
+                </FloatingElement>
+              </div>
+
+              <div
+                data-hero-float
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 top-1/3 hidden sm:block"
+              >
+                <FloatingElement amplitude={6} duration={6.0} delay={0.8}>
+                  <div className="rounded-xl border border-[var(--accent-secondary-border)] bg-[#0D1220]/90 px-3 py-2 shadow-[var(--shadow-card)]">
+                    <p className="font-mono text-[10px] text-[var(--accent-secondary)]">02 · INSPECT</p>
+                    <p className="text-[11px] font-medium text-[var(--text-primary)]">
+                      Addressable Slice Index
+                    </p>
+                  </div>
+                </FloatingElement>
+              </div>
+
+              <div
+                data-hero-float
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-10 left-8 hidden sm:block"
+              >
+                <FloatingElement amplitude={4} duration={5.6} delay={1.4}>
+                  <div className="rounded-xl border border-[var(--success)]/35 bg-[#0D1220]/90 px-3 py-2 shadow-[var(--shadow-card)]">
+                    <p className="font-mono text-[10px] text-[var(--success)]">03 · OPEN</p>
+                    <p className="text-[11px] font-medium text-[var(--text-primary)]">
+                      SHA-256 Verified Slice
+                    </p>
+                  </div>
+                </FloatingElement>
+              </div>
             </div>
           </div>
 
@@ -461,7 +556,7 @@ export function LandingExperience() {
             className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 cursor-pointer flex-col items-center gap-1.5 text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] sm:flex"
           >
             <span className="font-mono uppercase tracking-[0.14em]">Scroll</span>
-            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowDown data-scroll-cue className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </section>
 
@@ -501,32 +596,31 @@ export function LandingExperience() {
                   </ul>
                 </Card>
 
-                <Card
-                  interactive
-                  className="border-[var(--accent-border)] bg-[image:var(--gradient-card-hover)] p-6"
-                >
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-secondary)]">
-                    The Trace IQ Standard
-                  </p>
-                  <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--text-primary)]">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
-                      <span>Progressive disclosure: outline first, slice second</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
-                      <span>Header-preserving tables &amp; honest chart states</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
-                      <span>SHA-256 content-hash verification on every slice</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
-                      <span>Server-side trust, relevance &amp; freshness scoring</span>
-                    </li>
-                  </ul>
-                </Card>
+                <DepthSurface maxTilt={2} className="rounded-2xl">
+                  <AnimatedGradientBorder innerClassName="bg-[image:var(--gradient-card-hover)] p-6">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-secondary)]">
+                      The Trace IQ Standard
+                    </p>
+                    <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--text-primary)]">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+                        <span>Progressive disclosure: outline first, slice second</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+                        <span>Header-preserving tables &amp; honest chart states</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+                        <span>SHA-256 content-hash verification on every slice</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+                        <span>Server-side trust, relevance &amp; freshness scoring</span>
+                      </li>
+                    </ul>
+                  </AnimatedGradientBorder>
+                </DepthSurface>
               </div>
             </div>
           </div>
@@ -553,7 +647,13 @@ export function LandingExperience() {
               </p>
             </div>
 
-            <div data-stagger-group className="mt-12 grid gap-5 lg:grid-cols-3">
+            <div className="relative mt-12">
+              <div
+                data-workflow-beam
+                aria-hidden="true"
+                className="mb-6 hidden h-[2px] w-full rounded-full bg-[image:var(--gradient-brand)] opacity-55 lg:block"
+              />
+              <div data-stagger-group className="grid gap-5 lg:grid-cols-3">
               {WORKFLOW_STEPS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -592,6 +692,7 @@ export function LandingExperience() {
                   </Link>
                 );
               })}
+            </div>
             </div>
           </div>
         </section>
@@ -778,18 +879,22 @@ export function LandingExperience() {
               retrieve hash-verified slices, and evaluate benchmarks.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
-              <Link href="/dashboard">
-                <Button variant="primary" size="lg">
-                  Start Exploring
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/playground">
-                <Button variant="secondary" size="lg">
-                  <Terminal className="h-4 w-4 text-[var(--accent-secondary)]" />
-                  Open API Playground
-                </Button>
-              </Link>
+              <Magnetic>
+                <Link href="/dashboard">
+                  <Button variant="primary" size="lg">
+                    Start Exploring
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </Magnetic>
+              <Magnetic strength={0.18} maxOffset={5}>
+                <Link href="/playground">
+                  <Button variant="secondary" size="lg">
+                    <Terminal className="h-4 w-4 text-[var(--accent-secondary)]" />
+                    Open API Playground
+                  </Button>
+                </Link>
+              </Magnetic>
             </div>
           </div>
         </section>
