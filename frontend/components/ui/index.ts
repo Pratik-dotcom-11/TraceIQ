@@ -16,6 +16,7 @@ export { ErrorState, type ErrorStateProps } from "./ErrorState";
 export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export {
+  DepthSurface,
   DURATION,
   EASE_IN_OUT,
   EASE_OUT_EXPO,

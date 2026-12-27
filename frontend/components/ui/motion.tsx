@@ -1,7 +1,14 @@
 "use client";
 
-import { motion, type HTMLMotionProps, type Transition } from "framer-motion";
-import type { ReactNode } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useSpring,
+  type HTMLMotionProps,
+  type Transition,
+} from "framer-motion";
+import type { MouseEvent, ReactNode } from "react";
 
 /* -------------------------------------------------------------------------- */
 /* Shared TraceIQ Motion Tokens                                                */
@@ -212,5 +219,66 @@ export function HoverLift({
     >
       {children}
     </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* DepthSurface — Subtle 3D perspective & cursor sheen for featured visuals    */
+/* -------------------------------------------------------------------------- */
+export function DepthSurface({
+  children,
+  className,
+  maxTilt = 2.5,
+}: {
+  children: ReactNode;
+  className?: string;
+  maxTilt?: number;
+}) {
+  const rotateX = useMotionValue(0);
+  const rotateY = useMotionValue(0);
+  const glareX = useMotionValue(50);
+  const glareY = useMotionValue(50);
+
+  const smoothRotateX = useSpring(rotateX, { stiffness: 220, damping: 24 });
+  const smoothRotateY = useSpring(rotateY, { stiffness: 220, damping: 24 });
+  const glareBackground = useMotionTemplate`radial-gradient(280px circle at ${glareX}% ${glareY}%, rgba(139, 92, 246, 0.12), rgba(6, 182, 212, 0.05) 45%, transparent 72%)`;
+
+  function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / Math.max(rect.width, 1);
+    const py = (e.clientY - rect.top) / Math.max(rect.height, 1);
+    rotateY.set((px - 0.5) * maxTilt * 2);
+    rotateX.set((0.5 - py) * maxTilt * 2);
+    glareX.set(px * 100);
+    glareY.set(py * 100);
+  }
+
+  function handleMouseLeave() {
+    rotateX.set(0);
+    rotateY.set(0);
+    glareX.set(50);
+    glareY.set(50);
+  }
+
+  return (
+    <div style={{ perspective: 1100 }} className={className}>
+      <motion.div
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={{
+          rotateX: smoothRotateX,
+          rotateY: smoothRotateY,
+          transformStyle: "preserve-3d",
+        }}
+        className="group relative h-full w-full rounded-[inherit]"
+      >
+        <motion.div
+          aria-hidden="true"
+          style={{ background: glareBackground }}
+          className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+        />
+        {children}
+      </motion.div>
+    </div>
   );
 }

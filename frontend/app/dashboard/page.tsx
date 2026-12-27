@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
   ChartCard,
+  DepthSurface,
   EmptyState,
   ErrorState,
   Input,
@@ -111,47 +112,49 @@ export default function DashboardPage() {
         )}
 
         {/* Primary Search Console */}
-        <Card className="border-[var(--accent-border)]">
-          <CardHeader>
-            <CardTitle>Run a Live Agent Search</CardTitle>
-            <CardDescription>
-              Dispatches your query directly to{" "}
-              <code className="font-mono text-xs text-[var(--text-primary)]">
-                POST /api/v1/find
-              </code>{" "}
-              with role-aware ranking weights.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <form
-              onSubmit={handleSearchSubmit}
-              className="grid gap-3 md:grid-cols-[1fr_200px_auto]"
-            >
-              <Input
-                placeholder="e.g., PostgreSQL 17 vacuum memory improvements benchmark"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                leftIcon={<Search className="h-4 w-4" />}
-                aria-label="Search query"
-              />
-              <Select
-                aria-label="Agent role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as FindRole)}
-                options={ROLE_OPTIONS}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                disabled={query.trim().length < 2}
+        <DepthSurface maxTilt={1.5} className="rounded-xl">
+          <Card className="border-[var(--accent-border)]">
+            <CardHeader>
+              <CardTitle>Run a Live Agent Search</CardTitle>
+              <CardDescription>
+                Dispatches your query directly to{" "}
+                <code className="font-mono text-xs text-[var(--text-primary)]">
+                  POST /api/v1/find
+                </code>{" "}
+                with role-aware ranking weights.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="grid gap-3 md:grid-cols-[1fr_200px_auto]"
               >
-                Search
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <Input
+                  placeholder="e.g., PostgreSQL 17 vacuum memory improvements benchmark"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  leftIcon={<Search className="h-4 w-4" />}
+                  aria-label="Search query"
+                />
+                <Select
+                  aria-label="Agent role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as FindRole)}
+                  options={ROLE_OPTIONS}
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  disabled={query.trim().length < 2}
+                >
+                  Search
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </DepthSurface>
 
         {/* Flat Hairline-Divided KPI Strip (strictly real runtime data) */}
         <section
