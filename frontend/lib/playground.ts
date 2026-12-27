@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiClientError } from "@/lib/api";
+import { ApiClientError, DISPLAY_API_BASE_URL, getAbsoluteApiUrl } from "@/lib/api";
 import type {
   FindFreshness,
   FindRequest,
@@ -148,7 +148,7 @@ export interface ErrorExplanation {
 const ERROR_EXPLANATIONS: Record<string, ErrorExplanation> = {
   NETWORK_ERROR: {
     title: "Backend API Unreachable",
-    summary: `The browser could not connect to ${API_BASE_URL}.`,
+    summary: `The browser could not connect to ${DISPLAY_API_BASE_URL}.`,
     causes: [
       "The FastAPI backend server is not running locally.",
       "NEXT_PUBLIC_API_BASE_URL points to an unreachable host or wrong port.",
@@ -593,5 +593,5 @@ export const ENDPOINT_DOCS: Record<PlaygroundTab, EndpointDoc> = {
 export function buildCurlSnippet(path: string, payload: unknown): string {
   const compactJson = JSON.stringify(payload);
   const escaped = compactJson.replace(/'/g, "'\\''");
-  return `curl -X POST "${API_BASE_URL}${path}" \\\n  -H "Content-Type: application/json" \\\n  -d '${escaped}'`;
+  return `curl -X POST "${getAbsoluteApiUrl(path)}" \\\n  -H "Content-Type: application/json" \\\n  -d '${escaped}'`;
 }

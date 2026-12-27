@@ -155,7 +155,7 @@ function SidebarContent({
           <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
             {backend.health
               ? `v${backend.health.version} · ${backend.health.environment}`
-              : "localhost:8000"}
+              : "same-origin /api"}
           </p>
         </div>
       </div>

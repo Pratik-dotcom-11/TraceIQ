@@ -32,7 +32,7 @@ import {
   type ChartDatum,
 } from "@/components/ui";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
-import { API_BASE_URL } from "@/lib/api";
+import { DISPLAY_API_BASE_URL } from "@/lib/api";
 import { formatLatency, formatTimestamp } from "@/lib/utils";
 import type { FindRole } from "@/types/api";
 
@@ -105,7 +105,7 @@ export default function DashboardPage() {
         {backend.status === "offline" && (
           <ErrorState
             title="FastAPI backend is offline"
-            message={`Cannot connect to ${API_BASE_URL} (${backend.error}). Start the backend with "npm run dev:backend" before running live queries.`}
+            message={`Cannot connect to ${DISPLAY_API_BASE_URL} (${backend.error}). Start the backend with "npm run dev:backend" before running live queries.`}
             onRetry={backend.refresh}
           />
         )}
@@ -221,7 +221,7 @@ export default function DashboardPage() {
             <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-muted)]">
               {backend.health
                 ? `Gemini:${backend.health.dependencies.gemini_configured ? "on" : "off"} · Tavily:${backend.health.dependencies.tavily_configured ? "on" : "off"}`
-                : API_BASE_URL}
+                : DISPLAY_API_BASE_URL}
             </p>
           </div>
         </section>

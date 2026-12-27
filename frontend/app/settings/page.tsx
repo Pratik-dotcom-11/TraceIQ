@@ -25,7 +25,7 @@ import {
   Input,
   ThemeToggle,
 } from "@/components/ui";
-import { API_BASE_URL, ApiClientError, updateMyProfile } from "@/lib/api";
+import { ApiClientError, DISPLAY_API_BASE_URL, updateMyProfile } from "@/lib/api";
 import { formatTimestamp } from "@/lib/utils";
 
 export default function SettingsPage() {
@@ -270,7 +270,7 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--text-secondary)]">Backend API URL</span>
                 <code className="truncate font-mono text-[11px] text-[var(--text-primary)]">
-                  {API_BASE_URL}
+                  {DISPLAY_API_BASE_URL}
                 </code>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">

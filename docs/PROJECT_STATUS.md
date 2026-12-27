@@ -1,8 +1,8 @@
 # TraceIQ — Project Status
 
-> **Last Updated:** 2026-12-26  
+> **Last Updated:** 2026-12-27  
 > **Current Branch:** `main` (`https://github.com/Pratik-dotcom-11/TraceIQ.git`)  
-> **Latest Commit Prior to Governance Docs:** `1fc83b2`
+> **Latest Commit Prior to Vercel Services:** `4bfe3fa`
 
 ---
 
@@ -19,7 +19,7 @@
 | **Benchmark System** | Complete & Tested | Reproducible 20-query dataset (`dataset_v1.json`, SHA-256), 12 metrics, Baseline vs. TraceIQ comparison, Supabase persistence, human judgments kept separate. |
 | **MCP Server** | Complete & Tested | Official `mcp 1.30.0` Python SDK exposing `find`, `inspect`, `open` (`stdio`, `streamable-http`, `sse` + Bearer/JWT auth middleware). |
 | **Security & Hardening** | Complete (1 open dep advisory) | SSRF guard, redirect checks, 1 MB inbound cap, 5 MB outbound cap, concurrency semaphore (8), rate limiting, security headers on backend & frontend, secret redaction. |
-| **Public Deployment (Render + Vercel)** | Config Ready (Not Deployed) | `render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`, and `.github/workflows/ci.yml` ready. Awaiting real API keys & cloud service provisioning. |
+| **Public Deployment (Vercel Services / Render)** | Config Ready (Not Deployed) | Root `vercel.json` configures **Vercel Services (Beta)** (`frontend` Next.js + `backend` FastAPI + `BACKEND_URL` binding + same-origin `/api/*` routing). Legacy `render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`, and `.github/workflows/ci.yml` remain intact pending owner confirmation. Awaiting real API keys & cloud provisioning. |
 
 ---
 

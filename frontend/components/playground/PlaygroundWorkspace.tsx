@@ -8,7 +8,7 @@ import { InspectTab } from "@/components/playground/InspectTab";
 import { OpenTab } from "@/components/playground/OpenTab";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
-import { API_BASE_URL } from "@/lib/api";
+import { DISPLAY_API_BASE_URL } from "@/lib/api";
 import type { PlaygroundTab } from "@/lib/playground";
 import { cn } from "@/lib/utils";
 
@@ -108,7 +108,7 @@ export function PlaygroundWorkspace() {
               </span>
               <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
               <code className="font-mono text-[11px] text-[var(--text-muted)]">
-                {API_BASE_URL}
+                {DISPLAY_API_BASE_URL}
               </code>
             </div>
 

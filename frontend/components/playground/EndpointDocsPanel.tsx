@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
-import { API_BASE_URL } from "@/lib/api";
+import { DISPLAY_API_BASE_URL } from "@/lib/api";
 import { ENDPOINT_DOCS, type PlaygroundTab } from "@/lib/playground";
 
 interface EndpointDocsPanelProps {
@@ -47,7 +47,7 @@ export function EndpointDocsPanel({ activeTab }: EndpointDocsPanelProps) {
             </span>
             <code className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]">
               <span className="font-semibold text-[var(--accent)]">{doc.method}</span>{" "}
-              {API_BASE_URL}
+              {DISPLAY_API_BASE_URL === "Same-origin (/api)" ? "" : DISPLAY_API_BASE_URL}
               {doc.path}
             </code>
           </div>

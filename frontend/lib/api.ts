@@ -17,8 +17,47 @@ import type {
   StatusResponse,
 } from "@/types/api";
 
+/**
+ * Explicit API origin override (e.g. `http://localhost:8000` for standalone
+ * two-port dev). Empty string means same-origin relative routing (`/api/*`),
+ * which works automatically on Vercel Services production and preview URLs.
+ */
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "";
+
+/** Human-readable label for UI display when using same-origin `/api/*` routing. */
+export const DISPLAY_API_BASE_URL = API_BASE_URL || "Same-origin (/api)";
+
+/**
+ * Resolve the target URL for a backend path:
+ * - In server runtime functions (Node.js), prefers the Vercel Service binding
+ *   `process.env.BACKEND_URL` injected by `vercel.json` (never set manually).
+ * - In the browser, uses `NEXT_PUBLIC_API_BASE_URL` when set or relative same-origin path.
+ */
+export function resolveApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+  if (typeof window === "undefined") {
+    const boundBackendUrl = process.env.BACKEND_URL;
+    if (boundBackendUrl) {
+      return new URL(normalizedPath, boundBackendUrl).toString();
+    }
+    if (API_BASE_URL) {
+      return `${API_BASE_URL}${normalizedPath}`;
+    }
+    return `http://127.0.0.1:8000${normalizedPath}`;
+  }
+
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+/** Resolve an absolute URL suitable for copy-pasteable curl snippets in the browser. */
+export function getAbsoluteApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (API_BASE_URL) return `${API_BASE_URL}${normalizedPath}`;
+  if (typeof window !== "undefined") return `${window.location.origin}${normalizedPath}`;
+  return normalizedPath;
+}
 
 export class ApiClientError extends Error {
   readonly code: string;
@@ -46,9 +85,10 @@ async function requestJson<T>(
   path: string,
   init: RequestInit,
 ): Promise<T> {
+  const targetUrl = resolveApiUrl(path);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(targetUrl, {
       ...init,
       headers: {
         Accept: "application/json",
@@ -64,7 +104,7 @@ async function requestJson<T>(
     throw new ApiClientError({
       code: "NETWORK_ERROR",
       status: 0,
-      message: `Unable to reach backend at ${API_BASE_URL}. Ensure FastAPI is running.`,
+      message: `Unable to reach backend at ${DISPLAY_API_BASE_URL}. Ensure FastAPI is running.`,
     });
   }
 
@@ -189,7 +229,7 @@ export async function deleteMySearch(
   searchId: string,
 ): Promise<void> {
   const response = await fetch(
-    `${API_BASE_URL}/api/v1/history/searches/${encodeURIComponent(searchId)}`,
+    resolveApiUrl(`/api/v1/history/searches/${encodeURIComponent(searchId)}`),
     {
       method: "DELETE",
       headers: {

@@ -22,6 +22,7 @@ Chronological log of completed engineering phases mapped directly to verified co
 | 2026-12-26 | `2ba574c` | Pratik-dotcom-11 | Built official `mcp 1.30.0` Python SDK server (`find`, `inspect`, `open`) with remote bearer/JWT auth, timeouts, logging, tests, and `docs/MCP_INTEGRATION.md`. |
 | 2026-12-26 | `db8f64c` | Pratik-dotcom-11 | Security/QA audit fixes: `RequestSizeLimitMiddleware` (1 MB), `SafeHttpFetcher` concurrency semaphore (8), frontend security headers, regression tests, and `docs/QA_AUDIT_REPORT.md`. |
 | 2026-12-26 | `1fc83b2` | Pratik-dotcom-11 | Prepared Render (`render.yaml`, `backend/Dockerfile`), Vercel (`frontend/vercel.json`), GitHub Actions CI, `docs/DEPLOYMENT_REPORT.md`, and `docs/HACKATHON_DEMO_PLAYBOOK.md`. |
+| 2026-12-27 | pending | Pratik-dotcom-11 | Configured root `vercel.json` for **Vercel Services (Beta)** (`frontend` + `backend`, top-level public rewrites & security headers, `BACKEND_URL` service binding), and updated frontend API client/UI for same-origin `/api/*` and server-side binding resolution. |
 
 ## Working Rules Adopted (2026-12-26)
 - Inspect existing code before changing it; implement one verified phase at a time.
