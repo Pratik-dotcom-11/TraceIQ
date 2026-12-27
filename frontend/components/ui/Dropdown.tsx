@@ -59,7 +59,7 @@ export function Dropdown({
           role="menu"
           onClick={() => setOpen(false)}
           className={cn(
-            "absolute z-40 mt-2 min-w-[210px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)]",
+            "animate-panel-enter absolute z-40 mt-2 min-w-[216px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-popover)]",
             align === "right" ? "right-0" : "left-0",
             className,
           )}
@@ -88,7 +88,7 @@ export function DropdownItem({
       role="menuitem"
       onClick={onClick}
       className={cn(
-        "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors",
+        "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150",
         destructive
           ? "text-[var(--danger)] hover:bg-[var(--danger-muted)]"
           : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",

@@ -314,27 +314,34 @@ export function InspectTab({
           {/* Execution & snapshot metadata */}
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <Badge variant="success" dot>
                   HTTP 200 OK
                 </Badge>
-                <Badge variant="outline">status: {response.extraction_status}</Badge>
-                <Badge variant="accent">{response.slices.length} slices</Badge>
-                <Badge variant="outline">
+                <span>status: {response.extraction_status}</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span className="text-[var(--text-primary)]">{response.slices.length} slices</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span>
                   ~{response.metadata.estimated_full_page_tokens.toLocaleString()} full-page tokens
-                </Badge>
-                {response.cache_hit && <Badge variant="accent">cache_hit</Badge>}
+                </span>
+                {response.cache_hit && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                    <span className="text-[var(--accent)]">cache_hit</span>
+                  </>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                   <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  Server: {formatLatency(response.execution_time_ms)}
+                  Server {formatLatency(response.execution_time_ms)}
                 </span>
                 {clientMs !== null && (
-                  <span>Round-trip: {formatLatency(clientMs)}</span>
+                  <span>Round-trip {formatLatency(clientMs)}</span>
                 )}
-                <span className="hidden sm:inline">req: {response.request_id}</span>
+                <span className="hidden sm:inline">req {response.request_id}</span>
               </div>
             </CardContent>
           </Card>
@@ -445,17 +452,17 @@ export function InspectTab({
                     </CardDescription>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1">
+                  <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
                     {(["all", "section", "table", "chart"] as const).map((typeKey) => (
                       <button
                         key={typeKey}
                         type="button"
                         onClick={() => setSliceFilter(typeKey)}
                         className={cn(
-                          "cursor-pointer rounded-md border px-2 py-1 font-mono text-[10px] transition",
+                          "cursor-pointer rounded-md px-2.5 py-1 font-mono text-[10px] tabular-nums transition",
                           sliceFilter === typeKey
-                            ? "border-[var(--accent-border)] bg-[var(--accent-muted)] text-[var(--accent)]"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] ring-1 ring-[var(--border-default)]"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
                         )}
                       >
                         {typeKey} ({counts[typeKey]})
@@ -482,11 +489,11 @@ export function InspectTab({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="accent">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">
                                 <Icon className="h-3 w-3" />
                                 {slice.slice_id}
-                              </Badge>
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => void handleCopySliceId(slice.slice_id)}
@@ -499,10 +506,20 @@ export function InspectTab({
                                   <Copy className="h-3 w-3" />
                                 )}
                               </button>
-                              <Badge variant={sliceStatusVariant(slice.extraction_status)}>
+                              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                              <span
+                                className={
+                                  sliceStatusVariant(slice.extraction_status) === "success"
+                                    ? "text-[10px] text-[var(--success)]"
+                                    : sliceStatusVariant(slice.extraction_status) === "warning"
+                                      ? "text-[10px] text-[var(--warning)]"
+                                      : "text-[10px] text-[var(--danger)]"
+                                }
+                              >
                                 {slice.extraction_status}
-                              </Badge>
-                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                              </span>
+                              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                              <span className="text-[10px] text-[var(--text-muted)]">
                                 rel {(slice.relevance_score * 100).toFixed(0)}%
                               </span>
                             </div>

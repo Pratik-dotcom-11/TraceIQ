@@ -44,10 +44,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={hint || error ? helperId : undefined}
           className={cn(
-            "h-9 w-full rounded-lg border bg-[var(--bg-subtle)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150",
+            "h-10 w-full rounded-lg border bg-[var(--bg-subtle)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[border-color,background-color] duration-150",
             error
               ? "border-[var(--danger)]/60 focus:border-[var(--danger)]"
-              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)]",
+              : "border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)]",
             Boolean(leftIcon) && "pl-9",
             Boolean(rightSlot) && "pr-10",
             className,

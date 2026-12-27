@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { NAV_GROUPS } from "@/components/layout/nav";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import type { BackendState } from "@/hooks/useBackendHealth";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,24 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   backend: BackendState;
+}
+
+function TraceIQMark() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="h-[18px] w-[18px] text-[var(--accent)]"
+    >
+      <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.75" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.75" />
+      <path d="M14 17.5h7M17.5 14v7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function SidebarContent({
@@ -30,19 +48,18 @@ function SidebarContent({
   return (
     <div className="flex h-full flex-col bg-[var(--bg-sidebar)]">
       {/* Brand header */}
-      <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4">
         <Link
           href="/"
           onClick={onNavigate}
-          className="flex items-center gap-2.5 text-[var(--text-primary)]"
+          className="group flex items-center gap-2.5 text-[var(--text-primary)] whitespace-nowrap shrink-0"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-muted)] text-[var(--accent)]">
-            <Search className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] transition-colors group-hover:border-[var(--accent-border)]">
+            <TraceIQMark />
           </span>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">TraceIQ</p>
-            <p className="font-mono text-[10px] text-[var(--text-muted)]">Agent Search Engine</p>
-          </div>
+          <span className="font-[var(--font-display)] text-[15px] font-semibold tracking-[-0.02em]">
+            TraceIQ
+          </span>
         </Link>
 
         {showCloseButton && (
@@ -58,10 +75,10 @@ function SidebarContent({
       </div>
 
       {/* Navigation groups */}
-      <nav aria-label="Primary navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      <nav aria-label="Primary navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="mb-1.5 px-2.5 font-mono text-[10px] font-medium uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="mb-2 px-2.5 text-[11px] font-medium text-[var(--text-muted)]">
               {group.title}
             </p>
             <ul className="space-y-0.5">
@@ -75,31 +92,29 @@ function SidebarContent({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors duration-150",
+                        "group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-[background-color,color,border-color] duration-150 whitespace-nowrap",
                         active
-                          ? "bg-[var(--accent-muted)] text-[var(--text-primary)]"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]",
+                          ? "bg-[var(--bg-surface-hover)] font-medium text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]/60 hover:text-[var(--text-primary)]",
                       )}
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex min-w-0 items-center gap-2.5">
                         <Icon
                           aria-hidden="true"
                           className={cn(
-                            "h-4 w-4 transition-colors",
+                            "h-4 w-4 shrink-0 transition-colors",
                             active
                               ? "text-[var(--accent)]"
                               : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]",
                           )}
                         />
-                        {item.label}
+                        <span className="truncate">{item.label}</span>
                       </span>
                       {item.badge && (
                         <span
                           className={cn(
-                            "rounded px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide",
-                            active
-                              ? "bg-[var(--accent)]/20 text-[var(--accent)]"
-                              : "bg-[var(--bg-subtle)] text-[var(--text-muted)]",
+                            "shrink-0 font-mono text-[10px] tracking-tight",
+                            active ? "text-[var(--accent)]" : "text-[var(--text-muted)]",
                           )}
                         >
                           {item.badge}
@@ -114,29 +129,33 @@ function SidebarContent({
         ))}
       </nav>
 
-      {/* Bottom API status indicator */}
-      <div className="border-t border-[var(--border-subtle)] p-3">
+      {/* Bottom live backend telemetry */}
+      <div className="shrink-0 border-t border-[var(--border-subtle)] p-3">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Backend API
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              API Connection
             </span>
-            {backend.status === "online" ? (
-              <Badge variant="success" dot pulse>
-                Online
-              </Badge>
-            ) : backend.status === "loading" ? (
-              <Badge variant="default" dot>
-                Checking
-              </Badge>
-            ) : (
-              <Badge variant="warning" dot>
-                Offline
-              </Badge>
-            )}
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+              {backend.status === "online" ? (
+                <>
+                  <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
+                  </span>
+                  <span className="text-[var(--success)]">Online</span>
+                </>
+              ) : backend.status === "loading" ? (
+                <span className="text-[var(--text-muted)]">Checking</span>
+              ) : (
+                <span className="text-[var(--warning)]">Offline</span>
+              )}
+            </span>
           </div>
-          <p className="mt-1 truncate font-mono text-[10px] text-[var(--text-muted)]">
-            {backend.health ? `v${backend.health.version} · ${backend.health.environment}` : "localhost:8000"}
+          <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+            {backend.health
+              ? `v${backend.health.version} · ${backend.health.environment}`
+              : "localhost:8000"}
           </p>
         </div>
       </div>
@@ -158,9 +177,9 @@ export function Sidebar({ mobileOpen, onCloseMobile, backend }: SidebarProps) {
           <div
             aria-hidden="true"
             onClick={onCloseMobile}
-            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
           />
-          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-[var(--border-default)] shadow-[var(--shadow-popover)]">
+          <aside className="animate-drawer-in relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-[var(--border-default)] shadow-[var(--shadow-popover)]">
             <SidebarContent
               backend={backend}
               showCloseButton

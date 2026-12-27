@@ -6,7 +6,7 @@ import { Bell, LogIn, LogOut, Menu, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { findNavItem, NAV_GROUPS } from "@/components/layout/nav";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Badge, Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
+import { Button, Dropdown, DropdownItem, Input, Modal, ThemeToggle } from "@/components/ui";
 import type { BackendState } from "@/hooks/useBackendHealth";
 
 interface TopNavProps {
@@ -73,7 +73,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 px-4 backdrop-blur-md sm:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 px-4 backdrop-blur-xl sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             variant="ghost"
@@ -85,28 +85,29 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
             <Menu className="h-4 w-4" />
           </Button>
 
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+          <div className="flex min-w-0 items-center gap-2 text-[13px]">
+            <span className="hidden text-[var(--text-muted)] sm:inline whitespace-nowrap">
+              Workspace
+            </span>
+            <span className="hidden text-[var(--text-muted)]/60 sm:inline" aria-hidden="true">
+              /
+            </span>
+            <h1 className="truncate font-[var(--font-display)] text-sm font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               {current?.label ?? "TraceIQ"}
             </h1>
-            {current?.description && (
-              <p className="hidden truncate text-[11px] text-[var(--text-muted)] sm:block">
-                {current.description}
-              </p>
-            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Quick navigate trigger */}
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            className="hidden h-8 items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:inline-flex"
+            className="hidden h-8 cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-muted)] transition-[border-color,color] duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] whitespace-nowrap md:inline-flex"
           >
-            <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Quick jump...</span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px]">
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Jump to page...</span>
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
               ⌘K
             </kbd>
           </button>
@@ -136,7 +137,9 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
               <span className="text-xs font-semibold text-[var(--text-primary)]">
                 System Notices
               </span>
-              <Badge variant="outline">{notifications.length}</Badge>
+              <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                {notifications.length}
+              </span>
             </div>
             <div className="mt-1 space-y-1 border-t border-[var(--border-subtle)] pt-1.5">
               {notifications.length === 0 ? (
@@ -167,7 +170,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
               <button
                 type="button"
                 aria-label="Account menu"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-[border-color,color] duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 <User className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -226,7 +229,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
           setFilter("");
         }}
         title="Quick Navigate"
-        description="Jump across TraceIQ workspace modules."
+        description="Jump across TraceIQ workspace views."
       >
         <Input
           autoFocus
@@ -235,7 +238,7 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
           onChange={(e) => setFilter(e.target.value)}
           leftIcon={<Search className="h-3.5 w-3.5" />}
         />
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3 space-y-0.5">
           {filteredItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -246,13 +249,13 @@ export function TopNav({ onOpenMobile, backend }: TopNavProps) {
                     setCommandOpen(false);
                     setFilter("");
                   }}
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs transition hover:bg-[var(--bg-surface-hover)]"
+                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors hover:bg-[var(--bg-surface-hover)]"
                 >
-                  <span className="flex items-center gap-2.5 text-[var(--text-primary)]">
-                    <Icon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                  <span className="flex items-center gap-2.5 text-[var(--text-primary)] whitespace-nowrap">
+                    <Icon className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                     <span className="font-medium">{item.label}</span>
                   </span>
-                  <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
+                  <span className="hidden truncate text-xs text-[var(--text-muted)] sm:inline">
                     {item.description}
                   </span>
                 </Link>

@@ -14,14 +14,12 @@ import {
   ExternalLink,
   Layers,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -61,23 +59,23 @@ const FRESHNESS_OPTIONS = [
   { value: "1y", label: "Past year" },
 ];
 
-function scoreVariant(score: number) {
-  if (score >= 0.75) return "success" as const;
-  if (score >= 0.45) return "accent" as const;
-  return "warning" as const;
+function scoreTone(score: number): string {
+  if (score >= 0.75) return "text-[var(--success)]";
+  if (score >= 0.45) return "text-[var(--accent)]";
+  return "text-[var(--warning)]";
 }
 
 function ScoreMeter({ label, value }: { label: string; value: number }) {
   const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between font-mono text-[10px]">
-        <span className="text-[var(--text-muted)]">{label}</span>
-        <span className="text-[var(--text-primary)]">{pct}%</span>
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-xs tabular-nums">
+        <span className="text-[var(--text-secondary)]">{label}</span>
+        <span className="font-mono text-[11px] font-medium text-[var(--text-primary)]">{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
         <div
-          className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+          className="h-full rounded-full bg-[var(--accent)] transition-[transform] duration-300 origin-left"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -103,57 +101,62 @@ function ResultCard({
   return (
     <Card className="hover:border-[var(--border-strong)]">
       <CardHeader className="gap-2 pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-medium text-[var(--accent)]">
-                #{rank}
-              </span>
-              <Badge variant="outline">{item.source_type}</Badge>
-              <Badge variant={scoreVariant(item.trust_score)}>
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                Trust {(item.trust_score * 100).toFixed(0)}%
-              </Badge>
-              <Badge variant={scoreVariant(item.relevance_score)}>
-                Relevance {(item.relevance_score * 100).toFixed(0)}%
-              </Badge>
-            </div>
-            <CardTitle className="mt-2 text-base leading-snug">{item.title}</CardTitle>
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)]"
-            >
-              <span className="truncate">{item.url}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </a>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-muted)] tabular-nums">
+          <span className="font-mono text-[11px] font-medium text-[var(--accent)]">
+            #{String(rank).padStart(2, "0")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{item.source_type}</span>
+          <span aria-hidden="true">·</span>
+          <span className={`font-medium ${scoreTone(item.trust_score)}`}>
+            Trust {(item.trust_score * 100).toFixed(0)}%
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className={`font-medium ${scoreTone(item.relevance_score)}`}>
+            Relevance {(item.relevance_score * 100).toFixed(0)}%
+          </span>
         </div>
+
+        <CardTitle className="mt-1 text-base leading-snug">{item.title}</CardTitle>
+
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+        >
+          <span className="truncate">{item.url}</span>
+          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+        </a>
       </CardHeader>
 
-      <CardContent className="space-y-3 pt-0">
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 p-3">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-            Why it fits
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+      <CardContent className="space-y-4 pt-0">
+        <div className="border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Why it fits</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
             {item.why_it_fits}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             {item.publication_date ? formatTimestamp(item.publication_date) : "Date unavailable"}
           </span>
-          <Badge variant={item.date_status === "verified" ? "success" : "default"}>
-            date: {item.date_status}
-          </Badge>
+          <span aria-hidden="true">·</span>
+          <span
+            className={
+              item.date_status === "verified"
+                ? "text-[var(--success)]"
+                : "text-[var(--text-muted)]"
+            }
+          >
+            Date {item.date_status}
+          </span>
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="ml-auto inline-flex cursor-pointer items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="ml-auto inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
             Score breakdown
             {expanded ? (
@@ -165,7 +168,7 @@ function ResultCard({
         </div>
 
         {expanded && (
-          <div className="grid gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 sm:grid-cols-3">
+          <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
             <ScoreMeter
               label="Semantic Relevance"
               value={item.score_breakdown.semantic_relevance}
@@ -192,8 +195,8 @@ function ResultCard({
       </CardContent>
 
       <CardFooter>
-        <span className="font-mono text-[10px] text-[var(--text-muted)]">
-          Backend composite: {(item.score_breakdown.composite_score * 100).toFixed(1)}%
+        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+          Composite {(item.score_breakdown.composite_score * 100).toFixed(1)}%
         </span>
         <Link href={inspectHref}>
           <Button variant="primary" size="sm">
@@ -302,20 +305,25 @@ function SearchPageInner() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="accent" dot>
-            Stage 01 · FIND
-          </Badge>
-          <code className="font-mono text-[11px] text-[var(--text-muted)]">
-            POST /api/v1/find
-          </code>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span className="font-medium text-[var(--accent)]">01. Find</span>
+          <span aria-hidden="true">→</span>
+          <Link href="/inspect" className="hover:text-[var(--text-primary)]">
+            02. Inspect
+          </Link>
+          <span aria-hidden="true">→</span>
+          <Link href="/open" className="hover:text-[var(--text-primary)]">
+            03. Open
+          </Link>
+          <span aria-hidden="true">·</span>
+          <code className="font-mono text-[11px]">POST /api/v1/find</code>
         </div>
-        <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h2 className="mt-2 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
           Source Discovery &amp; Ranking
         </h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          All trust, relevance, freshness, and verification scores are returned verbatim by
-          the FastAPI backend — never calculated client-side.
+          All trust, relevance, freshness, and verification scores are returned verbatim by the
+          FastAPI backend — never calculated client-side.
         </p>
       </div>
 
@@ -382,36 +390,36 @@ function SearchPageInner() {
       {/* Results */}
       {!loading && data && (
         <div className="space-y-4">
-          {/* Telemetry banner */}
-          <Card>
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-[var(--text-primary)]">
-                  {data.intent_summary}
-                </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                  Normalized: &quot;{data.normalized_query}&quot; · {data.pagination.total_results}{" "}
-                  result(s)
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  {formatLatency(data.meta.execution_time_ms)}
-                </Badge>
-                {data.meta.cache_hit && <Badge variant="success">cache hit</Badge>}
-                {data.meta.degraded_mode && (
-                  <Badge variant="warning">
-                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                    degraded mode
-                  </Badge>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          {/* Summary bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                {data.intent_summary}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+                Normalized: &quot;{data.normalized_query}&quot; · {data.pagination.total_results}{" "}
+                result(s)
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
+              <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                {formatLatency(data.meta.execution_time_ms)}
+              </span>
+              {data.meta.cache_hit && (
+                <span className="text-[var(--success)]">Cache hit</span>
+              )}
+              {data.meta.degraded_mode && (
+                <span className="inline-flex items-center gap-1 text-[var(--warning)]">
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Degraded mode
+                </span>
+              )}
+            </div>
+          </div>
 
           {data.meta.degraded_mode && data.meta.degraded_reasons.length > 0 && (
-            <div className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-muted)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+            <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-muted)] px-4 py-3 text-xs text-[var(--text-secondary)]">
               <span className="font-semibold text-[var(--warning)]">Degraded mode notice: </span>
               {data.meta.degraded_reasons.join(" · ")}
             </div>
@@ -450,7 +458,7 @@ function SearchPageInner() {
                 <ChevronLeft className="h-4 w-4" />
                 Previous
               </Button>
-              <span className="font-mono text-xs text-[var(--text-secondary)]">
+              <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                 Page {data.pagination.page} of {data.pagination.total_pages}
               </span>
               <Button

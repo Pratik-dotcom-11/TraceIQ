@@ -34,13 +34,17 @@ export function EndpointDocsPanel({ activeTab }: EndpointDocsPanelProps) {
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <div>
-              <CardTitle className="text-base">Endpoint Documentation</CardTitle>
+              <CardTitle className="font-[var(--font-display)] text-base">
+                Endpoint Documentation
+              </CardTitle>
               <CardDescription>{doc.title}</CardDescription>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent">{doc.stage}</Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">
+              {doc.stage}
+            </span>
             <code className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]">
               <span className="font-semibold text-[var(--accent)]">{doc.method}</span>{" "}
               {API_BASE_URL}

@@ -3,7 +3,7 @@
 import { Check, Copy, Terminal, WrapText } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useToast } from "@/components/providers/ToastProvider";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 interface JsonCodeBlockProps {
@@ -75,7 +75,7 @@ function highlightJsonLines(formatted: string): ReactNode[] {
 
     return (
       <div key={lineIdx} className="table-row">
-        <span className="table-cell select-none pr-4 text-right text-[10px] text-[var(--text-muted)]/60">
+        <span className="table-cell select-none pr-4 text-right text-[10px] tabular-nums text-[var(--text-muted)]/60">
           {lineIdx + 1}
         </span>
         <span className="table-cell">{parts.length > 0 ? parts : " "}</span>
@@ -147,15 +147,23 @@ export function JsonCodeBlock({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 px-3.5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+          <span className="font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {title}
           </span>
-          {badge && <Badge variant="outline">{badge}</Badge>}
+          {badge && (
+            <>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+              <span className="text-[10px] text-[var(--accent)]">{badge}</span>
+            </>
+          )}
           {formatted && (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
-              {lineCount} {lineCount === 1 ? "line" : "lines"}
-            </span>
+            <>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+              <span className="text-[10px] text-[var(--text-muted)]">
+                {lineCount} {lineCount === 1 ? "line" : "lines"}
+              </span>
+            </>
           )}
         </div>
 

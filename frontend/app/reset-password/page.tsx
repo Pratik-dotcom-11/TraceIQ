@@ -7,7 +7,6 @@ import { Suspense, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -70,13 +69,11 @@ function ResetPasswordInner() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-6 sm:py-12">
+    <div className="mx-auto max-w-md py-8 sm:py-16">
       <Card>
-        <CardHeader>
-          <Badge variant="accent" dot className="w-fit">
-            Password Recovery
-          </Badge>
-          <CardTitle className="mt-2 text-xl">
+        <CardHeader className="pb-2">
+          <p className="text-xs font-medium text-[var(--accent)]">Password Recovery</p>
+          <CardTitle className="mt-1 text-xl">
             {isUpdateMode ? "Set a new password" : "Reset your password"}
           </CardTitle>
           <CardDescription>
@@ -86,7 +83,7 @@ function ResetPasswordInner() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 pt-4">
           {!configured && (
             <ErrorState
               title="Supabase Auth not configured"
@@ -97,15 +94,15 @@ function ResetPasswordInner() {
           {error && <ErrorState title="Reset failed" message={error} />}
 
           {!isUpdateMode && sent ? (
-            <div className="space-y-3 rounded-xl border border-[var(--success)]/30 bg-[var(--success-muted)] p-5 text-center">
+            <div className="space-y-3 rounded-xl border border-[var(--success)]/25 bg-[var(--success-muted)] p-5 text-center">
               <CheckCircle2 className="mx-auto h-7 w-7 text-[var(--success)]" />
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Recovery link sent
               </h3>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
                 If an account exists for{" "}
-                <strong className="text-[var(--text-primary)]">{email}</strong>, a password
-                reset email is on the way.
+                <strong className="text-[var(--text-primary)]">{email}</strong>, a password reset
+                email is on the way.
               </p>
             </div>
           ) : isUpdateMode ? (

@@ -9,7 +9,10 @@ import { cn } from "@/lib/utils";
 export function Table({ className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
+      <table
+        className={cn("w-full border-collapse text-left text-[13px] tabular-nums", className)}
+        {...props}
+      />
     </div>
   );
 }
@@ -18,7 +21,7 @@ export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSec
   return (
     <thead
       className={cn(
-        "border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]",
+        "border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-medium text-[var(--text-muted)]",
         className,
       )}
       {...props}
@@ -35,20 +38,31 @@ export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSecti
 export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={cn("transition-colors hover:bg-[var(--bg-surface-hover)]/70", className)}
+      className={cn(
+        "transition-colors duration-150 hover:bg-[var(--bg-surface-hover)]/80",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("px-4 py-3 font-mono font-medium", className)} {...props} />;
+  return (
+    <th
+      className={cn("whitespace-nowrap px-4 py-2.5 text-xs font-medium text-[var(--text-muted)]", className)}
+      {...props}
+    />
+  );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn("px-4 py-3 align-middle text-xs text-[var(--text-secondary)]", className)}
+      className={cn(
+        "px-4 py-2.5 align-middle text-[13px] text-[var(--text-secondary)]",
+        className,
+      )}
       {...props}
     />
   );

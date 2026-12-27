@@ -24,18 +24,21 @@ export function ErrorExplanationCard({ error, onRetry }: ErrorExplanationCardPro
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums">
               <Badge variant="danger">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                 {error.code}
               </Badge>
-              <Badge variant="outline">
+              <span className="text-[var(--text-secondary)]">
                 HTTP {error.status === 0 ? "Network Error" : error.status}
-              </Badge>
+              </span>
               {error.requestId && (
-                <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                  request_id: {error.requestId}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">
+                    request_id: {error.requestId}
+                  </span>
+                </>
               )}
             </div>
             <CardTitle className="text-base text-[var(--text-primary)]">

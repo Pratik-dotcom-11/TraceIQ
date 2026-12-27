@@ -86,13 +86,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={item.id}
               role="status"
               className={cn(
-                "pointer-events-auto flex items-start gap-3 rounded-xl border bg-[var(--bg-elevated)] p-3.5 shadow-[var(--shadow-popover)] transition-all",
+                "animate-panel-enter pointer-events-auto flex items-start gap-3 rounded-xl border bg-[var(--bg-elevated)] p-3.5 shadow-[var(--shadow-popover)]",
                 style.accent,
               )}
             >
               <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", style.iconColor)} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
+                <p className="text-[13px] font-semibold text-[var(--text-primary)]">{item.title}</p>
                 {item.description && (
                   <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                     {item.description}

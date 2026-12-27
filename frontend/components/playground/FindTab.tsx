@@ -62,13 +62,13 @@ function ScoreMeter({ label, value }: { label: string; value: number }) {
   const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between font-mono text-[10px]">
+      <div className="flex items-center justify-between font-mono text-[10px] tabular-nums">
         <span className="text-[var(--text-muted)]">{label}</span>
         <span className="text-[var(--text-primary)]">{pct}%</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
         <div
-          className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+          className="h-full rounded-full bg-[var(--accent)]"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -94,20 +94,37 @@ function RankedResultCard({
       <CardHeader className="gap-2 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[var(--accent)]">
-                #{rank}
-              </span>
-              <Badge variant="outline">{item.source_type}</Badge>
-              <Badge variant={scoreVariant(item.trust_score)}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--accent)]">#{rank}</span>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+              <span className="text-[var(--text-secondary)]">{item.source_type}</span>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+              <span
+                className={
+                  scoreVariant(item.trust_score) === "success"
+                    ? "inline-flex items-center gap-1 text-[var(--success)]"
+                    : scoreVariant(item.trust_score) === "accent"
+                      ? "inline-flex items-center gap-1 text-[var(--accent)]"
+                      : "inline-flex items-center gap-1 text-[var(--warning)]"
+                }
+              >
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 Trust {(item.trust_score * 100).toFixed(0)}%
-              </Badge>
-              <Badge variant={scoreVariant(item.relevance_score)}>
+              </span>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+              <span
+                className={
+                  scoreVariant(item.relevance_score) === "success"
+                    ? "text-[var(--success)]"
+                    : scoreVariant(item.relevance_score) === "accent"
+                      ? "text-[var(--accent)]"
+                      : "text-[var(--warning)]"
+                }
+              >
                 Relevance {(item.relevance_score * 100).toFixed(0)}%
-              </Badge>
+              </span>
             </div>
-            <CardTitle className="mt-2 text-sm sm:text-base leading-snug">
+            <CardTitle className="mt-2 font-[var(--font-display)] text-sm sm:text-base leading-snug">
               {item.title}
             </CardTitle>
             <a
@@ -143,14 +160,21 @@ function RankedResultCard({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] tabular-nums text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             {item.publication_date ? formatTimestamp(item.publication_date) : "Date unavailable"}
           </span>
-          <Badge variant={item.date_status === "verified" ? "success" : "default"}>
+          <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+          <span
+            className={
+              item.date_status === "verified"
+                ? "font-mono text-[10px] text-[var(--success)]"
+                : "font-mono text-[10px] text-[var(--text-muted)]"
+            }
+          >
             date: {item.date_status}
-          </Badge>
+          </span>
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
@@ -416,28 +440,35 @@ export function FindTab({ accessToken, onSendToInspect }: FindTabProps) {
           {/* Execution summary */}
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <Badge variant="success" dot>
                   HTTP 200 OK
                 </Badge>
-                <Badge variant="accent">
+                <span className="text-[var(--text-primary)]">
                   {response.results.length} ranked{" "}
                   {response.results.length === 1 ? "result" : "results"}
-                </Badge>
-                <Badge variant="outline">role: {response.role}</Badge>
-                <Badge variant="outline">freshness: {response.freshness}</Badge>
-                {response.meta.cache_hit && <Badge variant="accent">cache_hit</Badge>}
+                </span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span>role: {response.role}</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span>freshness: {response.freshness}</span>
+                {response.meta.cache_hit && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                    <span className="text-[var(--accent)]">cache_hit</span>
+                  </>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                   <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  Server: {formatLatency(response.meta.execution_time_ms)}
+                  Server {formatLatency(response.meta.execution_time_ms)}
                 </span>
                 {clientMs !== null && (
-                  <span>Round-trip: {formatLatency(clientMs)}</span>
+                  <span>Round-trip {formatLatency(clientMs)}</span>
                 )}
-                <span className="hidden sm:inline">req: {response.request_id}</span>
+                <span className="hidden sm:inline">req {response.request_id}</span>
               </div>
             </CardContent>
           </Card>

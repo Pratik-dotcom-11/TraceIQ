@@ -15,7 +15,6 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -102,13 +101,13 @@ export default function SettingsPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         <div>
-          <Badge variant="outline">Account &amp; Workspace</Badge>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <p className="text-xs font-medium text-[var(--accent)]">Account &amp; workspace</p>
+          <h2 className="mt-1.5 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
             Account Settings
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Manage your authenticated profile, password, theme, and session. API keys and
-            Supabase secret keys are never stored in browser code or database tables.
+            Manage your authenticated profile, password, theme, and session. API keys and Supabase
+            secret keys are never stored in browser code or database tables.
           </p>
         </div>
 
@@ -130,31 +129,28 @@ export default function SettingsPage() {
                   <ErrorState title="Update failed" message={profileError} />
                 )}
                 <div className="space-y-1 text-xs">
-                  <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                    Email
-                  </p>
-                  <p className="font-medium text-[var(--text-primary)]">{user.email}</p>
+                  <p className="text-[var(--text-muted)]">Email</p>
+                  <p className="text-[13px] font-medium text-[var(--text-primary)]">{user.email}</p>
                 </div>
                 <div className="space-y-1 text-xs">
-                  <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                    User ID (verified from JWT)
-                  </p>
-                  <p className="truncate font-mono text-[11px] text-[var(--text-secondary)]">
+                  <p className="text-[var(--text-muted)]">User ID (verified from JWT)</p>
+                  <p className="truncate font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                     {user.id}
                   </p>
                 </div>
                 {profile?.created_at && (
                   <div className="space-y-1 text-xs">
-                    <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                      Member Since
-                    </p>
-                    <p className="font-mono text-[11px] text-[var(--text-secondary)]">
+                    <p className="text-[var(--text-muted)]">Member Since</p>
+                    <p className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                       {formatTimestamp(profile.created_at)}
                     </p>
                   </div>
                 )}
 
-                <form onSubmit={handleSaveProfile} className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                <form
+                  onSubmit={handleSaveProfile}
+                  className="space-y-3 border-t border-[var(--border-subtle)] pt-4"
+                >
                   <Input
                     label="Full Name"
                     placeholder="Your display name"
@@ -225,7 +221,7 @@ export default function SettingsPage() {
         {!user && supabaseReady && (
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-[13px] text-[var(--text-secondary)]">
                 Sign in to manage your profile and password.
               </p>
               <Link href="/login?next=/settings">
@@ -250,9 +246,11 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex items-center justify-between pt-4">
-              <span className="text-xs text-[var(--text-secondary)]">
+              <span className="text-[13px] text-[var(--text-secondary)]">
                 Active theme:{" "}
-                <code className="font-mono font-medium text-[var(--text-primary)]">{theme}</code>
+                <code className="font-mono text-xs font-medium text-[var(--text-primary)] capitalize">
+                  {theme}
+                </code>
               </span>
               <ThemeToggle />
             </CardContent>
@@ -268,18 +266,22 @@ export default function SettingsPage() {
                 Public frontend connection status (zero secrets exposed).
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2.5 pt-4 text-xs">
-              <div className="flex items-center justify-between gap-2">
+            <CardContent className="space-y-3 pt-4 text-xs">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-[var(--text-secondary)]">Backend API URL</span>
                 <code className="truncate font-mono text-[11px] text-[var(--text-primary)]">
                   {API_BASE_URL}
                 </code>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
                 <span className="text-[var(--text-secondary)]">Supabase Auth</span>
-                <Badge variant={supabaseReady ? "success" : "default"} dot>
-                  {supabaseReady ? "configured" : "pending env"}
-                </Badge>
+                <span
+                  className={`font-medium ${
+                    supabaseReady ? "text-[var(--success)]" : "text-[var(--text-muted)]"
+                  }`}
+                >
+                  {supabaseReady ? "Configured" : "Pending env"}
+                </span>
               </div>
             </CardContent>
           </Card>

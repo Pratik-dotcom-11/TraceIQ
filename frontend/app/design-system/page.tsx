@@ -82,10 +82,10 @@ export default function DesignSystemPage() {
       {/* Header */}
       <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <Badge variant="accent" dot>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
             Design System · 14 Foundations
-          </Badge>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          </p>
+          <h2 className="mt-2 font-[var(--font-display)] text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             TraceIQ UI Foundations
           </h2>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
@@ -130,15 +130,15 @@ export default function DesignSystemPage() {
           <CardContent className="space-y-4">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                Display · Inter 600
+                Display · Plus Jakarta Sans 600
               </p>
-              <p className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
+              <p className="font-[var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
                 Precision retrieval for autonomous agents.
               </p>
             </div>
             <div>
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                Body · Inter 400
+                Body · DM Sans 400
               </p>
               <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
                 Clean, calm typographic hierarchy designed for dense developer tables,
@@ -508,7 +508,7 @@ export default function DesignSystemPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => toast({ variant: "info", title: "Benchmarks UI coming next" })}
+                onClick={() => toast({ variant: "info", title: "Ready for benchmark runs" })}
               >
                 Learn more
               </Button>

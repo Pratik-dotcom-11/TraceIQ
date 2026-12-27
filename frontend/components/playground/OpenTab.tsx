@@ -114,7 +114,7 @@ function SectionRenderer({ data }: { data: SectionSliceResponse }) {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
           {data.text.length.toLocaleString()} characters
         </span>
         <Button variant="ghost" size="sm" onClick={() => void handleCopySection()}>
@@ -163,14 +163,18 @@ function TableRenderer({ data }: { data: TableSliceResponse }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
         {data.caption && (
-          <span className="font-medium text-[var(--text-secondary)]">
-            Caption: {data.caption}
-          </span>
+          <>
+            <span className="font-sans font-medium text-[var(--text-secondary)]">
+              Caption: {data.caption}
+            </span>
+            <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+          </>
         )}
-        <Badge variant="outline">{columns.length} columns</Badge>
-        <Badge variant="outline">{rows.length} rows</Badge>
+        <span>{columns.length} columns</span>
+        <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+        <span>{rows.length} rows</span>
       </div>
 
       <Table className="max-h-[420px] overflow-auto">
@@ -262,11 +266,18 @@ function ChartRenderer({ data }: { data: ChartSliceResponse }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">type: {data.chart_type || "chart"}</Badge>
-        {data.unit && <Badge variant="outline">unit: {data.unit}</Badge>}
-        <Badge variant="default">{data.labels.length} labels</Badge>
-        <Badge variant="default">{data.datasets.length} datasets</Badge>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+        <span>type: {data.chart_type || "chart"}</span>
+        {data.unit && (
+          <>
+            <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+            <span>unit: {data.unit}</span>
+          </>
+        )}
+        <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+        <span>{data.labels.length} labels</span>
+        <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+        <span>{data.datasets.length} datasets</span>
       </div>
 
       <div className="h-64 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3">
@@ -275,12 +286,12 @@ function ChartRenderer({ data }: { data: ChartSliceResponse }) {
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+              tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
               axisLine={{ stroke: "var(--border-subtle)" }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+              tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
               axisLine={false}
               tickLine={false}
               unit={data.unit ? ` ${data.unit}` : ""}
@@ -294,7 +305,7 @@ function ChartRenderer({ data }: { data: ChartSliceResponse }) {
                 color: "var(--text-primary)",
               }}
             />
-            <Legend wrapperStyle={{ fontSize: "11px" }} />
+            <Legend wrapperStyle={{ fontSize: "11px", fontFamily: "var(--font-mono)" }} />
             {series.map((s, idx) => (
               <Bar
                 key={s.key}
@@ -660,36 +671,44 @@ export function OpenTab({ accessToken, incomingParams }: OpenTabProps) {
           {/* Execution summary */}
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <Badge variant="success" dot>
                   HTTP 200 OK
                 </Badge>
-                <Badge variant="accent">{response.slice_id}</Badge>
-                <Badge variant="outline">type: {response.type}</Badge>
-                <Badge
-                  variant={
+                <span className="font-semibold text-[var(--accent)]">{response.slice_id}</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span>type: {response.type}</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span
+                  className={
                     response.data_status === "available"
-                      ? "success"
+                      ? "text-[var(--success)]"
                       : response.data_status === "partial" || response.data_status === "empty"
-                        ? "warning"
-                        : "danger"
+                        ? "text-[var(--warning)]"
+                        : "text-[var(--danger)]"
                   }
                 >
                   data: {response.data_status}
-                </Badge>
-                <Badge variant="outline">extract: {response.extraction_status}</Badge>
-                {response.cache_hit && <Badge variant="accent">cache_hit</Badge>}
+                </span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                <span>extract: {response.extraction_status}</span>
+                {response.cache_hit && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
+                    <span className="text-[var(--accent)]">cache_hit</span>
+                  </>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                   <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  Server: {formatLatency(response.execution_time_ms)}
+                  Server {formatLatency(response.execution_time_ms)}
                 </span>
                 {clientMs !== null && (
-                  <span>Round-trip: {formatLatency(clientMs)}</span>
+                  <span>Round-trip {formatLatency(clientMs)}</span>
                 )}
-                <span className="hidden sm:inline">req: {response.request_id}</span>
+                <span className="hidden sm:inline">req {response.request_id}</span>
               </div>
             </CardContent>
           </Card>

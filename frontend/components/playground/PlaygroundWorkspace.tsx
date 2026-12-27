@@ -1,13 +1,12 @@
 "use client";
 
-import { FileCode2, Layers, Search, ShieldCheck, Terminal } from "lucide-react";
+import { FileCode2, Layers, Search, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { EndpointDocsPanel } from "@/components/playground/EndpointDocsPanel";
 import { FindTab } from "@/components/playground/FindTab";
 import { InspectTab } from "@/components/playground/InspectTab";
 import { OpenTab } from "@/components/playground/OpenTab";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Badge } from "@/components/ui";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { API_BASE_URL } from "@/lib/api";
 import type { PlaygroundTab } from "@/lib/playground";
@@ -24,7 +23,7 @@ const TABS: Array<{
   {
     id: "find",
     step: "01",
-    label: "FIND",
+    label: "Find",
     endpoint: "POST /api/v1/find",
     icon: Search,
     description: "Discover & rank trustworthy sources",
@@ -32,7 +31,7 @@ const TABS: Array<{
   {
     id: "inspect",
     step: "02",
-    label: "INSPECT",
+    label: "Inspect",
     endpoint: "POST /api/v1/inspect",
     icon: Layers,
     description: "Map page outline & slice IDs",
@@ -40,7 +39,7 @@ const TABS: Array<{
   {
     id: "open",
     step: "03",
-    label: "OPEN",
+    label: "Open",
     endpoint: "POST /api/v1/open",
     icon: FileCode2,
     description: "Retrieve exact slice & provenance",
@@ -82,57 +81,61 @@ export function PlaygroundWorkspace() {
   return (
     <div className="space-y-6 pb-8">
       {/* Header */}
-      <section className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-6 sm:px-7">
+      <section className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-7 sm:px-8">
         <div
           aria-hidden="true"
           className="bg-dev-grid pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_75%)]"
         />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="accent" dot>
-                <Terminal className="h-3 w-3" />
-                Developer Experience · API Playground
-              </Badge>
-              {backend.status === "online" ? (
-                <Badge variant="success" dot pulse>
-                  Backend Online · {API_BASE_URL}
-                </Badge>
-              ) : backend.status === "loading" ? (
-                <Badge variant="default" dot>
-                  Checking Backend…
-                </Badge>
-              ) : (
-                <Badge variant="warning" dot>
-                  Backend Offline · {API_BASE_URL}
-                </Badge>
-              )}
+          <div className="max-w-2xl space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="font-medium text-[var(--accent)]">Interactive API playground</span>
+              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+              <span
+                className={
+                  backend.status === "online"
+                    ? "text-[var(--success)]"
+                    : backend.status === "loading"
+                      ? "text-[var(--text-muted)]"
+                      : "text-[var(--warning)]"
+                }
+              >
+                {backend.status === "online"
+                  ? "Backend online"
+                  : backend.status === "loading"
+                    ? "Checking backend"
+                    : "Backend offline"}
+              </span>
+              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+              <code className="font-mono text-[11px] text-[var(--text-muted)]">
+                {API_BASE_URL}
+              </code>
             </div>
 
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-              TraceIQ Interactive API Playground
+            <h1 className="font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
+              Test the TraceIQ Pipeline
             </h1>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              Test <code className="font-mono text-[var(--accent)]">FIND</code>,{" "}
-              <code className="font-mono text-[var(--accent)]">INSPECT</code>, and{" "}
-              <code className="font-mono text-[var(--accent)]">OPEN</code> directly from your
-              browser against live FastAPI endpoints—complete with syntax-highlighted JSON,
-              error explanations, and one-click pipeline chaining.
+              Run <code className="font-mono text-xs text-[var(--text-primary)]">FIND</code>,{" "}
+              <code className="font-mono text-xs text-[var(--text-primary)]">INSPECT</code>, and{" "}
+              <code className="font-mono text-xs text-[var(--text-primary)]">OPEN</code> directly
+              against FastAPI with syntax-highlighted JSON, error guides, and one-click stage
+              chaining.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 px-3.5 py-2.5 text-[11px] text-[var(--text-muted)]">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--success)]" />
-            <span>No API secrets are exposed or stored in this playground.</span>
+          <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--text-muted)]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+            <span>No API secrets stored in browser</span>
           </div>
         </div>
       </section>
 
-      {/* Three separate tabs */}
+      {/* Three-stage interactive tab strip */}
       <div
         role="tablist"
         aria-label="TraceIQ API stages"
-        className="grid gap-3 sm:grid-cols-3"
+        className="grid overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -147,42 +150,46 @@ export function PlaygroundWorkspace() {
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-left transition-all",
+                "flex cursor-pointer items-start gap-3 p-4 text-left transition-colors duration-150",
                 isActive
-                  ? "border-[var(--accent-border)] bg-[var(--accent-muted)] shadow-[var(--shadow-card)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]",
+                  ? "bg-[var(--accent-muted)]"
+                  : "hover:bg-[var(--bg-surface-hover)]/60",
               )}
             >
-              <span
+              <Icon
                 className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
-                  isActive
-                    ? "border-[var(--accent-border)] bg-[var(--bg-canvas)] text-[var(--accent)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]",
+                  "mt-0.5 h-4 w-4 shrink-0 transition-colors",
+                  isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]",
                 )}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </span>
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                    TAB {tab.step} · {tab.label}
+                  <span
+                    className={cn(
+                      "font-[var(--font-display)] text-sm font-semibold",
+                      isActive ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]",
+                    )}
+                  >
+                    {tab.step}. {tab.label}
                   </span>
-                  {isActive && <Badge variant="accent">Active</Badge>}
+                  {isActive && (
+                    <span className="font-mono text-[10px] font-medium text-[var(--accent)]">
+                      Active
+                    </span>
+                  )}
                 </div>
                 <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--accent)]">
                   {tab.endpoint}
                 </p>
-                <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                  {tab.description}
-                </p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{tab.description}</p>
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Tab Panels (kept mounted so judges don't lose state when switching tabs!) */}
+      {/* Tab Panels (kept mounted to preserve state when switching tabs) */}
       <div
         role="tabpanel"
         id="panel-find"

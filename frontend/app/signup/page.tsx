@@ -7,7 +7,6 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -64,20 +63,18 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-6 sm:py-12">
+    <div className="mx-auto max-w-md py-8 sm:py-16">
       <Card>
-        <CardHeader>
-          <Badge variant="accent" dot className="w-fit">
-            Create Account
-          </Badge>
-          <CardTitle className="mt-2 text-xl">Join TraceIQ</CardTitle>
+        <CardHeader className="pb-2">
+          <p className="text-xs font-medium text-[var(--accent)]">Create Account</p>
+          <CardTitle className="mt-1 text-xl">Join TraceIQ</CardTitle>
           <CardDescription>
             Register to persist private searches, inspect history, and retrieved evidence
             protected by Row-Level Security.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 pt-4">
           {!configured && (
             <ErrorState
               title="Supabase Auth not configured"
@@ -86,17 +83,18 @@ export default function SignupPage() {
           )}
 
           {confirmationSent ? (
-            <div className="space-y-3 rounded-xl border border-[var(--success)]/30 bg-[var(--success-muted)] p-5 text-center">
+            <div className="space-y-3 rounded-xl border border-[var(--success)]/25 bg-[var(--success-muted)] p-5 text-center">
               <CheckCircle2 className="mx-auto h-7 w-7 text-[var(--success)]" />
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Check your inbox
               </h3>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                We sent a confirmation link to <strong className="text-[var(--text-primary)]">{email}</strong>.
-                Verify your email before signing in.
+              <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                We sent a confirmation link to{" "}
+                <strong className="text-[var(--text-primary)]">{email}</strong>. Verify your email
+                before signing in.
               </p>
-              <Link href="/login">
-                <Button variant="secondary" size="sm" className="mt-2">
+              <Link href="/login" className="inline-block pt-1">
+                <Button variant="secondary" size="sm">
                   Return to Sign In
                 </Button>
               </Link>
@@ -159,7 +157,7 @@ export default function SignupPage() {
           )}
         </CardContent>
 
-        <CardFooter className="justify-center text-xs text-[var(--text-secondary)]">
+        <CardFooter className="justify-center gap-1.5 text-xs text-[var(--text-secondary)]">
           <span>Already have an account?</span>
           <Link href="/login" className="font-medium text-[var(--accent)] hover:underline">
             Sign in

@@ -18,7 +18,6 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -41,10 +40,10 @@ function sliceIcon(type: SliceType) {
   return FileText;
 }
 
-function statusVariant(status: PageSliceSummary["extraction_status"]) {
-  if (status === "extracted") return "success" as const;
-  if (status === "partial") return "warning" as const;
-  return "danger" as const;
+function statusTone(status: PageSliceSummary["extraction_status"]): string {
+  if (status === "extracted") return "text-[var(--success)]";
+  if (status === "partial") return "text-[var(--warning)]";
+  return "text-[var(--danger)]";
 }
 
 function InspectPageInner() {
@@ -137,20 +136,26 @@ function InspectPageInner() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="accent" dot>
-            Stage 02 · INSPECT
-          </Badge>
-          <code className="font-mono text-[11px] text-[var(--text-muted)]">
-            POST /api/v1/inspect
-          </code>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+          <Link href="/search" className="hover:text-[var(--text-primary)]">
+            01. Find
+          </Link>
+          <span aria-hidden="true">→</span>
+          <span className="font-medium text-[var(--accent)]">02. Inspect</span>
+          <span aria-hidden="true">→</span>
+          <Link href="/open" className="hover:text-[var(--text-primary)]">
+            03. Open
+          </Link>
+          <span aria-hidden="true">·</span>
+          <code className="font-mono text-[11px]">POST /api/v1/inspect</code>
         </div>
-        <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h2 className="mt-2 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
           Webpage Structure Inspector
         </h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Maps headings, relevant paragraphs, tables, chart indicators, and honest extraction
-          warnings into addressable <code className="font-mono">slice_id</code> selectors.
+          warnings into addressable{" "}
+          <code className="font-mono text-xs text-[var(--text-primary)]">slice_id</code> selectors.
         </p>
       </div>
 
@@ -220,36 +225,41 @@ function InspectPageInner() {
         <div className="space-y-6">
           {/* Page metadata card */}
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <CardHeader className="pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs tabular-nums">
+                    <span
+                      className={`font-medium capitalize ${
                         data.extraction_status === "extracted"
-                          ? "success"
+                          ? "text-[var(--success)]"
                           : data.extraction_status === "partial"
-                            ? "warning"
-                            : "danger"
-                      }
-                      dot
+                            ? "text-[var(--warning)]"
+                            : "text-[var(--danger)]"
+                      }`}
                     >
                       {data.extraction_status}
-                    </Badge>
-                    <Badge variant="outline">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                      <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                       {formatLatency(data.execution_time_ms)}
-                    </Badge>
-                    {data.cache_hit && <Badge variant="success">cache hit</Badge>}
+                    </span>
+                    {data.cache_hit && (
+                      <>
+                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                        <span className="text-[var(--success)]">Cache hit</span>
+                      </>
+                    )}
                   </div>
-                  <CardTitle className="mt-2.5 text-lg">
+                  <CardTitle className="mt-2 text-lg">
                     {data.page_title || data.metadata.domain}
                   </CardTitle>
                   <a
                     href={data.metadata.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)]"
+                    className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)]"
                   >
                     <span className="truncate">{data.metadata.url}</span>
                     <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -266,36 +276,28 @@ function InspectPageInner() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="grid gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <CardContent className="grid gap-4 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Snapshot ID
-                </p>
-                <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Snapshot ID</p>
+                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.snapshot_id}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Content Hash
-                </p>
-                <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Content Hash</p>
+                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.metadata.content_hash.slice(0, 16)}…
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Est. Full-Page Tokens
-                </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Est. Full-Page Tokens</p>
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.metadata.estimated_full_page_tokens.toLocaleString()}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Expires At
-                </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Expires At</p>
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {formatTimestamp(data.metadata.expires_at)}
                 </p>
               </div>
@@ -304,32 +306,28 @@ function InspectPageInner() {
 
           {/* Warnings */}
           {data.warnings.length > 0 && (
-            <Card className="border-[var(--warning)]/30">
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2 text-[var(--warning)]">
-                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  <CardTitle className="text-[var(--warning)]">
-                    Extraction Warnings ({data.warnings.length})
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2 pt-2">
+            <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-muted)] p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--warning)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Extraction warnings ({data.warnings.length})
+              </div>
+              <ul className="mt-3 space-y-2 border-t border-[var(--warning)]/15 pt-3 text-xs">
                 {data.warnings.map((warn, idx) => (
-                  <div
-                    key={`${warn.code}-${idx}`}
-                    className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--warning-muted)] px-3 py-2 text-xs"
-                  >
-                    <Badge variant="warning">{warn.code}</Badge>
+                  <li key={`${warn.code}-${idx}`} className="flex flex-wrap items-baseline gap-2">
+                    <code className="font-mono text-[11px] font-medium text-[var(--warning)]">
+                      {warn.code}
+                    </code>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                     <span className="text-[var(--text-secondary)]">{warn.message}</span>
-                  </div>
+                  </li>
                 ))}
-              </CardContent>
-            </Card>
+              </ul>
+            </div>
           )}
 
           {/* Outline + Slice Selector Grid */}
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* Page Outline & Section Hierarchy */}
+            {/* Page Outline */}
             <Card className="lg:col-span-4">
               <CardHeader>
                 <CardTitle>Page Outline</CardTitle>
@@ -343,14 +341,14 @@ function InspectPageInner() {
                     No headings detected on this page.
                   </p>
                 ) : (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2">
                     {data.heading_hierarchy.map((node, idx) => (
                       <li
                         key={`${node.level}-${idx}`}
                         style={{ paddingLeft: `${Math.max(0, (node.level - 1) * 12)}px` }}
-                        className="flex items-start gap-2 text-xs"
+                        className="flex items-baseline gap-2 text-xs"
                       >
-                        <span className="shrink-0 font-mono text-[10px] text-[var(--accent)]">
+                        <span className="shrink-0 font-mono text-[10px] text-[var(--accent)] tabular-nums">
                           H{node.level}
                         </span>
                         <span className="text-[var(--text-secondary)]">{node.text}</span>
@@ -363,20 +361,24 @@ function InspectPageInner() {
 
             {/* Addressable Slice Selectors */}
             <div className="space-y-4 lg:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                   Addressable Slices ({filteredSlices.length})
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
                   {(["all", "section", "table", "chart"] as const).map((tab) => (
-                    <Button
+                    <button
                       key={tab}
-                      size="sm"
-                      variant={sliceFilter === tab ? "primary" : "outline"}
+                      type="button"
                       onClick={() => setSliceFilter(tab)}
+                      className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap tabular-nums ${
+                        sliceFilter === tab
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
                     >
                       {tab === "all" ? "All" : `${tab}s`} ({counts[tab]})
-                    </Button>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -388,7 +390,7 @@ function InspectPageInner() {
                   description="Switch filters to inspect other extracted slice types."
                 />
               ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                   {filteredSlices.map((slice) => {
                     const Icon = sliceIcon(slice.type);
                     const openHref = `/open?${new URLSearchParams({
@@ -398,38 +400,44 @@ function InspectPageInner() {
                       expected_content_hash: data.metadata.content_hash,
                     }).toString()}`;
                     return (
-                      <Card key={slice.slice_id} className="hover:border-[var(--accent-border)]">
-                        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-border)] bg-[var(--accent-muted)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
-                                <Icon className="h-3 w-3" aria-hidden="true" />
-                                {slice.slice_id}
-                              </span>
-                              <Badge variant="outline">{slice.type}</Badge>
-                              <Badge variant={statusVariant(slice.extraction_status)}>
-                                {slice.extraction_status}
-                              </Badge>
-                              <Badge variant="default">
-                                Rel {(slice.relevance_score * 100).toFixed(0)}%
-                              </Badge>
-                            </div>
-                            <h4 className="text-sm font-semibold text-[var(--text-primary)]">
-                              {slice.heading}
-                            </h4>
-                            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                              {slice.short_description}
-                            </p>
+                      <div
+                        key={slice.slice_id}
+                        className="flex flex-col gap-3 p-4 transition-colors hover:bg-[var(--bg-surface-hover)]/45 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--accent)]">
+                              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                              {slice.slice_id}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-secondary)] capitalize">
+                              {slice.type}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            <span className={`capitalize ${statusTone(slice.extraction_status)}`}>
+                              {slice.extraction_status}
+                            </span>
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                              {(slice.relevance_score * 100).toFixed(0)}% rel
+                            </span>
                           </div>
+                          <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+                            {slice.heading}
+                          </h4>
+                          <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                            {slice.short_description}
+                          </p>
+                        </div>
 
-                          <Link href={openHref} className="shrink-0">
-                            <Button variant="primary" size="sm">
-                              Open Slice
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Button>
-                          </Link>
-                        </CardContent>
-                      </Card>
+                        <Link href={openHref} className="shrink-0">
+                          <Button variant="primary" size="sm">
+                            Open Slice
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </Link>
+                      </div>
                     );
                   })}
                 </div>

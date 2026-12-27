@@ -47,14 +47,14 @@ export function Modal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/65 backdrop-blur-sm"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)]",
+          "animate-panel-enter relative z-10 w-full max-w-lg rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)]",
           className,
         )}
       >
@@ -67,7 +67,7 @@ export function Modal({
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
                 {description}
               </p>
             )}
@@ -77,7 +77,7 @@ export function Modal({
           </Button>
         </div>
 
-        <div className="max-h-[65vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="max-h-[68vh] overflow-y-auto px-5 py-4">{children}</div>
 
         {footer && (
           <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-5 py-3.5">

@@ -11,7 +11,7 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const VARIANT_CLASSES: Record<BadgeVariant, { container: string; dot: string }> = {
   default: {
-    container: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)]",
+    container: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)]",
     dot: "bg-[var(--text-muted)]",
   },
   accent: {
@@ -19,15 +19,15 @@ const VARIANT_CLASSES: Record<BadgeVariant, { container: string; dot: string }> 
     dot: "bg-[var(--accent)]",
   },
   success: {
-    container: "bg-[var(--success-muted)] text-[var(--success)] border-[var(--success)]/30",
+    container: "bg-[var(--success-muted)] text-[var(--success)] border-[var(--success)]/25",
     dot: "bg-[var(--success)]",
   },
   warning: {
-    container: "bg-[var(--warning-muted)] text-[var(--warning)] border-[var(--warning)]/30",
+    container: "bg-[var(--warning-muted)] text-[var(--warning)] border-[var(--warning)]/25",
     dot: "bg-[var(--warning)]",
   },
   danger: {
-    container: "bg-[var(--danger-muted)] text-[var(--danger)] border-[var(--danger)]/30",
+    container: "bg-[var(--danger-muted)] text-[var(--danger)] border-[var(--danger)]/25",
     dot: "bg-[var(--danger)]",
   },
   outline: {
@@ -48,14 +48,14 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-4 whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium leading-4 whitespace-nowrap tabular-nums",
         styles.container,
         className,
       )}
       {...props}
     >
       {dot && (
-        <span className="relative flex h-1.5 w-1.5">
+        <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
           {pulse && (
             <span
               className={cn(

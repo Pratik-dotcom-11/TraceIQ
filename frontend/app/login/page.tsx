@@ -7,7 +7,6 @@ import { Suspense, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -60,19 +59,17 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-6 sm:py-12">
+    <div className="mx-auto max-w-md py-8 sm:py-16">
       <Card>
-        <CardHeader>
-          <Badge variant="accent" dot className="w-fit">
-            Supabase Auth
-          </Badge>
-          <CardTitle className="mt-2 text-xl">Sign in to TraceIQ</CardTitle>
+        <CardHeader className="pb-2">
+          <p className="text-xs font-medium text-[var(--accent)]">Supabase Auth</p>
+          <CardTitle className="mt-1 text-xl">Sign in to TraceIQ</CardTitle>
           <CardDescription>
             Access your protected dashboard, private search history, and saved evidence.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 pt-4">
           {!configured && (
             <ErrorState
               title="Supabase Auth not configured"
@@ -126,7 +123,7 @@ function LoginForm() {
           </form>
         </CardContent>
 
-        <CardFooter className="justify-center text-xs text-[var(--text-secondary)]">
+        <CardFooter className="justify-center gap-1.5 text-xs text-[var(--text-secondary)]">
           <span>Don&apos;t have an account?</span>
           <Link href="/signup" className="font-medium text-[var(--accent)] hover:underline">
             Create one

@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Copy,
-  FileCode2,
   History,
   Layers,
   RefreshCw,
@@ -17,7 +16,6 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   EmptyState,
   ErrorState,
@@ -172,10 +170,10 @@ export default function HistoryPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant={useRemote ? "success" : "outline"} dot={useRemote}>
-              {useRemote ? "Synced with Supabase (RLS)" : "Local Session Log"}
-            </Badge>
-            <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            <p className={`text-xs font-medium ${useRemote ? "text-[var(--success)]" : "text-[var(--text-muted)]"}`}>
+              {useRemote ? "Synced with Supabase (RLS)" : "Local session log"}
+            </p>
+            <h2 className="mt-1.5 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
               Search &amp; Evidence History
             </h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -211,28 +209,25 @@ export default function HistoryPage() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant={tab === "all" ? "primary" : "outline"}
-              onClick={() => setTab("all")}
-            >
-              All ({searchesToRender.length + retrievalsToRender.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={tab === "searches" ? "primary" : "outline"}
-              onClick={() => setTab("searches")}
-            >
-              Searches ({searchesToRender.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={tab === "evidence" ? "primary" : "outline"}
-              onClick={() => setTab("evidence")}
-            >
-              Retrieved Sources ({retrievalsToRender.length})
-            </Button>
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+            {([
+              { id: "all", label: `All (${searchesToRender.length + retrievalsToRender.length})` },
+              { id: "searches", label: `Searches (${searchesToRender.length})` },
+              { id: "evidence", label: `Retrieved (${retrievalsToRender.length})` },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap tabular-nums ${
+                  tab === item.id
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           <div className="w-full sm:w-72">
@@ -248,11 +243,10 @@ export default function HistoryPage() {
         {remoteLoading ? (
           <SkeletonTable rows={4} />
         ) : (
-          <>
+          <div className="space-y-8">
             {(tab === "all" || tab === "searches") && (
               <section className="space-y-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                  <Search className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                   Previous Searches ({searchesToRender.length})
                 </h3>
 
@@ -276,7 +270,7 @@ export default function HistoryPage() {
                         <TableHead>Query</TableHead>
                         <TableHead>Role</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead>Latency</TableHead>
+                        <TableHead className="text-right">Latency</TableHead>
                         <TableHead>Time</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -287,18 +281,24 @@ export default function HistoryPage() {
                           <TableCell className="max-w-xs truncate font-medium text-[var(--text-primary)]">
                             {entry.query}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{entry.role}</Badge>
+                          <TableCell className="whitespace-nowrap text-xs text-[var(--text-secondary)]">
+                            {entry.role}
                           </TableCell>
                           <TableCell>
-                            <Badge variant={entry.status === "completed" ? "success" : "warning"}>
+                            <span
+                              className={`text-xs font-medium capitalize ${
+                                entry.status === "completed"
+                                  ? "text-[var(--success)]"
+                                  : "text-[var(--warning)]"
+                              }`}
+                            >
                               {entry.status}
-                            </Badge>
+                            </span>
                           </TableCell>
-                          <TableCell className="font-mono">
+                          <TableCell className="text-right font-mono text-xs tabular-nums">
                             {formatLatency(entry.execution_time_ms)}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap font-mono">
+                          <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums">
                             {formatTimestamp(entry.created_at)}
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-right">
@@ -337,8 +337,7 @@ export default function HistoryPage() {
 
             {(tab === "all" || tab === "evidence") && (
               <section className="space-y-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                  <FileCode2 className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                   Inspected Sources &amp; Evidence ({retrievalsToRender.length})
                 </h3>
 
@@ -362,7 +361,7 @@ export default function HistoryPage() {
                         <TableHead>Operation</TableHead>
                         <TableHead>URL / Slice</TableHead>
                         <TableHead>Snapshot</TableHead>
-                        <TableHead>Latency</TableHead>
+                        <TableHead className="text-right">Latency</TableHead>
                         <TableHead>Time</TableHead>
                         <TableHead className="text-right">Action</TableHead>
                       </TableRow>
@@ -387,25 +386,37 @@ export default function HistoryPage() {
                         return (
                           <TableRow key={item.id}>
                             <TableCell>
-                              <Badge variant={item.operation === "open" ? "accent" : "outline"}>
+                              <span
+                                className={`font-mono text-xs font-medium ${
+                                  item.operation === "open"
+                                    ? "text-[var(--accent)]"
+                                    : "text-[var(--text-secondary)]"
+                                }`}
+                              >
                                 {item.operation}
-                              </Badge>
+                              </span>
                             </TableCell>
                             <TableCell className="max-w-xs">
-                              <p className="truncate font-mono text-[11px] text-[var(--text-primary)]">
+                              <p className="truncate font-mono text-xs text-[var(--text-primary)]">
                                 {item.slice_id ? `${item.slice_id} · ` : ""}
                                 {url || "—"}
                               </p>
                             </TableCell>
                             <TableCell>
-                              <Badge variant={item.snapshot_valid ? "success" : "warning"}>
-                                {item.snapshot_valid ? "valid" : "expired"}
-                              </Badge>
+                              <span
+                                className={`text-xs font-medium capitalize ${
+                                  item.snapshot_valid
+                                    ? "text-[var(--success)]"
+                                    : "text-[var(--warning)]"
+                                }`}
+                              >
+                                {item.snapshot_valid ? "Valid" : "Expired"}
+                              </span>
                             </TableCell>
-                            <TableCell className="font-mono">
+                            <TableCell className="text-right font-mono text-xs tabular-nums">
                               {formatLatency(item.execution_time_ms)}
                             </TableCell>
-                            <TableCell className="whitespace-nowrap font-mono">
+                            <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums">
                               {formatTimestamp(item.created_at)}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right">
@@ -442,7 +453,7 @@ export default function HistoryPage() {
                 )}
               </section>
             )}
-          </>
+          </div>
         )}
 
         <Modal
@@ -468,7 +479,7 @@ export default function HistoryPage() {
             </>
           }
         >
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-[13px] text-[var(--text-secondary)]">
             Authenticated Supabase records are unaffected.
           </p>
         </Modal>

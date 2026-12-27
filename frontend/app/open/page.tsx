@@ -29,7 +29,6 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useHistory } from "@/components/providers/HistoryProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -54,16 +53,16 @@ import type { ChartSliceResponse, OpenResponse } from "@/types/api";
 function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
   if (chart.data_status === "unavailable" || !chart.labels || !chart.datasets) {
     return (
-      <div className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-muted)] p-5">
+      <div className="rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-muted)] p-5">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning)]" />
           <div>
             <h4 className="text-sm font-semibold text-[var(--text-primary)]">
               Chart data unavailable
             </h4>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
               TraceIQ does not fabricate missing series. Reason:{" "}
-              <code className="font-mono text-[var(--warning)]">
+              <code className="font-mono text-xs text-[var(--warning)]">
                 {chart.unavailable_reason || "no_static_chart_data"}
               </code>
             </p>
@@ -102,25 +101,32 @@ function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Badge variant="outline">type: {chart.chart_type || "chart"}</Badge>
-        {chart.unit && <Badge variant="outline">unit: {chart.unit}</Badge>}
-        <Badge variant="default">{chart.labels.length} label(s)</Badge>
-        <Badge variant="default">{chart.datasets.length} dataset(s)</Badge>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)] tabular-nums">
+        <span>Type: {chart.chart_type || "chart"}</span>
+        {chart.unit && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>Unit: {chart.unit}</span>
+          </>
+        )}
+        <span aria-hidden="true">·</span>
+        <span>{chart.labels.length} label(s)</span>
+        <span aria-hidden="true">·</span>
+        <span>{chart.datasets.length} dataset(s)</span>
       </div>
 
-      <div className="h-72 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-4">
+      <div className="h-72 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/30 p-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 16, left: -4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+            <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+              tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
               axisLine={{ stroke: "var(--border-subtle)" }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+              tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
               axisLine={false}
               tickLine={false}
               unit={chart.unit ? ` ${chart.unit}` : ""}
@@ -131,7 +137,9 @@ function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
                 borderColor: "var(--border-default)",
                 borderRadius: "10px",
                 fontSize: "12px",
+                fontFamily: "var(--font-mono)",
                 color: "var(--text-primary)",
+                boxShadow: "var(--shadow-popover)",
               }}
             />
             <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -141,7 +149,7 @@ function ChartEvidence({ chart }: { chart: ChartSliceResponse }) {
                 dataKey={s.key}
                 name={s.unit ? `${s.label} (${s.unit})` : s.label}
                 fill={palette[idx % palette.length]}
-                radius={[5, 5, 0, 0]}
+                radius={[4, 4, 0, 0]}
               />
             ))}
           </BarChart>
@@ -264,15 +272,20 @@ function OpenPageInner() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="accent" dot>
-            Stage 03 · OPEN
-          </Badge>
-          <code className="font-mono text-[11px] text-[var(--text-muted)]">
-            POST /api/v1/open
-          </code>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+          <Link href="/search" className="hover:text-[var(--text-primary)]">
+            01. Find
+          </Link>
+          <span aria-hidden="true">→</span>
+          <Link href="/inspect" className="hover:text-[var(--text-primary)]">
+            02. Inspect
+          </Link>
+          <span aria-hidden="true">→</span>
+          <span className="font-medium text-[var(--accent)]">03. Open</span>
+          <span aria-hidden="true">·</span>
+          <code className="font-mono text-[11px]">POST /api/v1/open</code>
         </div>
-        <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h2 className="mt-2 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
           Exact Evidence Viewer
         </h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -342,34 +355,36 @@ function OpenPageInner() {
 
       {!loading && data && (
         <div className="space-y-5">
-          {/* Header & Actions */}
+          {/* Header & Payload */}
           <Card>
             <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="accent">
-                      {data.type === "table" && <Table2 className="h-3 w-3" aria-hidden="true" />}
-                      {data.type === "chart" && <BarChart3 className="h-3 w-3" aria-hidden="true" />}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--accent)]">
+                      {data.type === "table" && <Table2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                      {data.type === "chart" && <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />}
                       {data.slice_id}
-                    </Badge>
-                    <Badge variant="outline">{data.type}</Badge>
-                    <Badge
-                      variant={
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                    <span className="text-[var(--text-secondary)] capitalize">{data.type}</span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                    <span
+                      className={`font-medium capitalize ${
                         data.data_status === "available"
-                          ? "success"
+                          ? "text-[var(--success)]"
                           : data.data_status === "empty"
-                            ? "default"
-                            : "warning"
-                      }
-                      dot
+                            ? "text-[var(--text-muted)]"
+                            : "text-[var(--warning)]"
+                      }`}
                     >
-                      data: {data.data_status}
-                    </Badge>
-                    <Badge variant="outline">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {data.data_status}
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                      <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                       {formatLatency(data.execution_time_ms)}
-                    </Badge>
+                    </span>
                   </div>
                   <CardTitle className="text-xl">{data.heading}</CardTitle>
                 </div>
@@ -398,7 +413,7 @@ function OpenPageInner() {
               {data.type === "section" && (
                 <>
                   {data.data_status === "unavailable" || data.text === null ? (
-                    <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-muted)] p-4 text-xs text-[var(--text-secondary)]">
+                    <div className="rounded-lg border border-[var(--warning)]/25 bg-[var(--warning-muted)] p-4 text-[13px] text-[var(--text-secondary)]">
                       Section content unavailable ({data.unavailable_reason || "unknown"}).
                     </div>
                   ) : data.data_status === "empty" ? (
@@ -408,7 +423,7 @@ function OpenPageInner() {
                       description="This section heading exists in the document with no extracted body text."
                     />
                   ) : (
-                    <div className="whitespace-pre-wrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-5 text-sm leading-7 text-[var(--text-primary)]">
+                    <div className="max-w-[75ch] whitespace-pre-wrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/35 p-5 text-[15px] leading-[1.7] text-[var(--text-primary)]">
                       {data.text}
                     </div>
                   )}
@@ -419,14 +434,14 @@ function OpenPageInner() {
               {data.type === "table" && (
                 <div className="space-y-3">
                   {data.caption && (
-                    <p className="text-xs font-medium text-[var(--text-secondary)]">
+                    <p className="text-[13px] font-medium text-[var(--text-secondary)]">
                       {data.caption}
                     </p>
                   )}
                   {data.data_status === "unavailable" ||
                   data.columns === null ||
                   data.rows === null ? (
-                    <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-muted)] p-4 text-xs text-[var(--text-secondary)]">
+                    <div className="rounded-lg border border-[var(--warning)]/25 bg-[var(--warning-muted)] p-4 text-[13px] text-[var(--text-secondary)]">
                       Table content unavailable ({data.unavailable_reason || "unknown"}).
                     </div>
                   ) : (
@@ -480,59 +495,47 @@ function OpenPageInner() {
                 Exact snapshot and verification metadata returned with this slice.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+            <CardContent className="grid gap-5 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Source URL
-                </p>
+                <p className="text-[var(--text-muted)]">Source URL</p>
                 <a
                   href={data.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-[var(--accent)] hover:underline"
+                  className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--accent)] hover:underline"
                 >
                   <span className="truncate">{data.source_url}</span>
                   <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Retrieval Timestamp
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Retrieval Timestamp</p>
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {formatTimestamp(data.retrieval_timestamp)}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Cache / Latency
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Cache / Latency</p>
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.cache_hit ? "cache hit" : "db lookup"} ·{" "}
                   {formatLatency(data.execution_time_ms)}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Snapshot ID
-                </p>
-                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Snapshot ID</p>
+                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.snapshot_id}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Content Hash
-                </p>
-                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Content Hash</p>
+                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.content_hash}
                 </p>
               </div>
               <div>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  Request ID
-                </p>
-                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)]">
+                <p className="text-[var(--text-muted)]">Request ID</p>
+                <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-primary)] tabular-nums">
                   {data.request_id}
                 </p>
               </div>

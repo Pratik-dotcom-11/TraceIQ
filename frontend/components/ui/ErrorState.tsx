@@ -21,20 +21,18 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-3 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-muted)] p-5 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col items-start gap-3 rounded-xl border border-[var(--danger)]/25 bg-[var(--danger-muted)] p-4 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--danger)]/30 bg-[var(--bg-surface)] text-[var(--danger)]">
-          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <div>
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]" aria-hidden="true" />
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{message}</p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">{message}</p>
           {requestId && (
-            <p className="mt-1.5 font-mono text-[11px] text-[var(--text-muted)]">
-              request_id: {requestId}
+            <p className="mt-1.5 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              Request ID: {requestId}
             </p>
           )}
         </div>

@@ -23,7 +23,6 @@ import {
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -220,12 +219,12 @@ export default function BenchmarksPage() {
 
   const qualityChartData: ChartDatum[] = activeRun
     ? [
-        { name: "Precision@5", value: Math.round((Number(auto.mean_precision_at_5 ?? 0)) * 100) },
-        { name: "Recall@5", value: Math.round((Number(auto.mean_recall_at_5 ?? 0)) * 100) },
-        { name: "NDCG@5", value: Math.round((Number(auto.mean_ndcg_at_5 ?? 0)) * 100) },
-        { name: "Slice Acc", value: Math.round((Number(auto.mean_slice_accuracy ?? 0)) * 100) },
-        { name: "Freshness", value: Math.round((Number(auto.mean_freshness_compliance ?? 0)) * 100) },
-        { name: "Metadata", value: Math.round((Number(auto.mean_metadata_coverage ?? 0)) * 100) },
+        { name: "Precision@5", value: Math.round(Number(auto.mean_precision_at_5 ?? 0) * 100) },
+        { name: "Recall@5", value: Math.round(Number(auto.mean_recall_at_5 ?? 0) * 100) },
+        { name: "NDCG@5", value: Math.round(Number(auto.mean_ndcg_at_5 ?? 0) * 100) },
+        { name: "Slice Acc", value: Math.round(Number(auto.mean_slice_accuracy ?? 0) * 100) },
+        { name: "Freshness", value: Math.round(Number(auto.mean_freshness_compliance ?? 0) * 100) },
+        { name: "Metadata", value: Math.round(Number(auto.mean_metadata_coverage ?? 0) * 100) },
       ]
     : [];
 
@@ -244,24 +243,27 @@ export default function BenchmarksPage() {
       {/* Header */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent" dot>
-              Evaluation Lab
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span className="font-medium text-[var(--accent)]">Evaluation lab</span>
             {dataset && (
-              <Badge variant="outline">
-                v{dataset.dataset_version} · {dataset.total_queries} queries · sha256:
-                {dataset.dataset_sha256.slice(0, 10)}
-              </Badge>
+              <>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  v{dataset.dataset_version} · {dataset.total_queries} queries · sha256:
+                  {dataset.dataset_sha256.slice(0, 10)}
+                </span>
+              </>
             )}
           </div>
-          <h2 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          <h2 className="mt-1.5 font-[var(--font-display)] text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
             Benchmarks &amp; Evaluation Suite
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
             Compares ordinary search + full-page extraction against{" "}
-            <code className="font-mono">FIND → INSPECT → OPEN</code>. Automatic metrics and
-            human judgments are strictly separated; zero fabricated results.
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              FIND → INSPECT → OPEN
+            </code>
+            . Automatic metrics and human judgments are strictly separated; zero fabricated results.
           </p>
         </div>
 
@@ -286,8 +288,8 @@ export default function BenchmarksPage() {
           <CardTitle>Run Reproducible Live Benchmark</CardTitle>
           <CardDescription>
             Requires an authenticated session and live Tavily API credentials in{" "}
-            <code className="font-mono">backend/.env</code>. Results persist to Supabase{" "}
-            <code className="font-mono">benchmark_runs</code>.
+            <code className="font-mono text-xs">backend/.env</code>. Results persist to Supabase{" "}
+            <code className="font-mono text-xs">benchmark_runs</code>.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 pt-4 md:grid-cols-[1fr_180px_auto] md:items-end">
@@ -327,86 +329,74 @@ export default function BenchmarksPage() {
         />
       )}
 
-      {/* Benchmark Overview KPIs (Automatic vs Human separated!) */}
+      {/* Flat Hairline-Divided Benchmark KPI Strip */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
             {activeRun ? `Run Overview: ${activeRun.benchmark_name}` : "Run Overview (Awaiting Live Run)"}
           </h3>
           {activeRun && (
-            <Badge variant={activeRun.persisted ? "success" : "warning"} dot>
-              <Database className="h-3 w-3" aria-hidden="true" />
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                activeRun.persisted ? "text-[var(--success)]" : "text-[var(--warning)]"
+              }`}
+            >
+              <Database className="h-3.5 w-3.5" aria-hidden="true" />
               {activeRun.persisted ? "Saved in Supabase" : "Not persisted"}
-            </Badge>
+            </span>
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-1">
-              <CardDescription>Auto · Precision@5 / NDCG@5</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-xl font-semibold text-[var(--text-primary)]">
-                {pct(auto.mean_precision_at_5)} / {pct(auto.mean_ndcg_at_5)}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Recall@5: {pct(auto.mean_recall_at_5)}
-              </p>
-            </CardContent>
-          </Card>
+        <div className="grid divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4">
+          <div className="p-5 sm:border-b sm:border-r sm:border-[var(--border-subtle)] xl:border-b-0">
+            <p className="text-xs text-[var(--text-muted)]">Auto · Precision@5 / NDCG@5</p>
+            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+              {pct(auto.mean_precision_at_5)} / {pct(auto.mean_ndcg_at_5)}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              Recall@5: {pct(auto.mean_recall_at_5)}
+            </p>
+          </div>
 
-          <Card>
-            <CardHeader className="pb-1">
-              <CardDescription>Auto · Content Reduction</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-xl font-semibold text-[var(--accent)]">
-                {pctRaw(auto.mean_content_reduction_pct)}
-              </p>
-              <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
-                {auto.mean_tokens_returned != null
-                  ? `${Math.round(Number(auto.mean_tokens_returned))} vs ${Math.round(
-                      Number(baseline.mean_tokens_returned ?? 0),
-                    )} tok`
-                  : "No measurement yet"}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="p-5 sm:border-b sm:border-[var(--border-subtle)] xl:border-b-0 xl:border-r">
+            <p className="text-xs text-[var(--text-muted)]">Auto · Content Reduction</p>
+            <p className="mt-2 font-mono text-xl font-semibold text-[var(--accent)] tabular-nums">
+              {pctRaw(auto.mean_content_reduction_pct)}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              {auto.mean_tokens_returned != null
+                ? `${Math.round(Number(auto.mean_tokens_returned))} vs ${Math.round(
+                    Number(baseline.mean_tokens_returned ?? 0),
+                  )} tok`
+                : "No measurement yet"}
+            </p>
+          </div>
 
-          <Card>
-            <CardHeader className="pb-1">
-              <CardDescription>Auto · Mean Total Latency</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-xl font-semibold text-[var(--text-primary)]">
-                {formatLatency(auto.mean_total_latency_ms)}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Baseline: {formatLatency(baseline.mean_total_latency_ms)}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="p-5 sm:border-r sm:border-[var(--border-subtle)]">
+            <p className="text-xs text-[var(--text-muted)]">Auto · Mean Total Latency</p>
+            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+              {formatLatency(auto.mean_total_latency_ms)}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              Baseline: {formatLatency(baseline.mean_total_latency_ms)}
+            </p>
+          </div>
 
-          <Card>
-            <CardHeader className="pb-1">
-              <CardDescription>Human Judgments (Separate)</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-xl font-semibold text-[var(--text-primary)]">
-                {activeRun
-                  ? `${human.reviewed_count ?? 0} / ${activeRun.metrics.total_cases}`
-                  : "0 / 20"}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Relevance: {pct(human.mean_relevance_score)}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="p-5">
+            <p className="text-xs text-[var(--text-muted)]">Human Judgments (Separate)</p>
+            <p className="mt-2 font-mono text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+              {activeRun
+                ? `${human.reviewed_count ?? 0} / ${activeRun.metrics.total_cases}`
+                : "0 / 20"}
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              Relevance: {pct(human.mean_relevance_score)}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Precision, Latency & Content Reduction Charts */}
+      {/* Charts */}
       <section className="grid gap-4 lg:grid-cols-3">
         <ChartCard
           title="Quality Metrics (%)"
@@ -423,22 +413,24 @@ export default function BenchmarksPage() {
           </CardHeader>
           <CardContent className="pt-4">
             {comparisonRows.length === 0 ? (
-              <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] text-xs text-[var(--text-muted)]">
+              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
                 Run a live benchmark to compare latency.
               </div>
             ) : (
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparisonRows}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
-                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10 }} unit="ms" />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
+                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} unit="ms" />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "var(--bg-elevated)",
                         borderColor: "var(--border-default)",
                         borderRadius: "10px",
                         fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        boxShadow: "var(--shadow-popover)",
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -458,22 +450,24 @@ export default function BenchmarksPage() {
           </CardHeader>
           <CardContent className="pt-4">
             {comparisonRows.length === 0 ? (
-              <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] text-xs text-[var(--text-muted)]">
+              <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-subtle)]/30 text-xs text-[var(--text-muted)]">
                 Run a live benchmark to measure token reduction.
               </div>
             ) : (
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparisonRows}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
-                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+                    <XAxis dataKey="id" tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
+                    <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "var(--bg-elevated)",
                         borderColor: "var(--border-default)",
                         borderRadius: "10px",
                         fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        boxShadow: "var(--shadow-popover)",
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -490,7 +484,7 @@ export default function BenchmarksPage() {
       {/* Query-Level Results & Failure Reports */}
       {activeRun && (
         <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
             Query-Level Evaluation ({activeRun.results.length})
           </h3>
           <Table>
@@ -498,9 +492,9 @@ export default function BenchmarksPage() {
               <TableRow>
                 <TableHead>ID / Query</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>P@5</TableHead>
-                <TableHead>Slice Acc</TableHead>
-                <TableHead>Reduction</TableHead>
+                <TableHead className="text-right">P@5</TableHead>
+                <TableHead className="text-right">Slice Acc</TableHead>
+                <TableHead className="text-right">Reduction</TableHead>
                 <TableHead>Human Label</TableHead>
                 <TableHead className="text-right">Review</TableHead>
               </TableRow>
@@ -509,37 +503,41 @@ export default function BenchmarksPage() {
               {activeRun.results.map((row) => (
                 <TableRow key={row.query_id}>
                   <TableCell className="max-w-xs">
-                    <p className="font-mono text-[10px] text-[var(--accent)]">{row.query_id}</p>
+                    <p className="font-mono text-[11px] text-[var(--accent)]">{row.query_id}</p>
                     <p className="truncate font-medium text-[var(--text-primary)]">{row.query}</p>
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
+                    <span
+                      className={`text-xs font-medium capitalize ${
                         row.status === "completed"
-                          ? "success"
+                          ? "text-[var(--success)]"
                           : row.status === "partial"
-                            ? "warning"
-                            : "danger"
-                      }
+                            ? "text-[var(--warning)]"
+                            : "text-[var(--danger)]"
+                      }`}
                     >
                       {row.status}
-                    </Badge>
+                    </span>
                   </TableCell>
-                  <TableCell className="font-mono">{pct(row.automatic_metrics.precision_at_5)}</TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                    {pct(row.automatic_metrics.precision_at_5)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
                     {pct(row.automatic_metrics.slice_retrieval_accuracy)}
                   </TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
                     {pctRaw(row.automatic_metrics.content_reduction_pct)}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        row.human_judgment.status === "reviewed" ? "accent" : "outline"
-                      }
+                    <span
+                      className={`text-xs ${
+                        row.human_judgment.status === "reviewed"
+                          ? "font-medium text-[var(--accent)]"
+                          : "text-[var(--text-muted)]"
+                      }`}
                     >
                       {row.human_judgment.relevance_label ?? "pending"}
-                    </Badge>
+                    </span>
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
@@ -562,7 +560,7 @@ export default function BenchmarksPage() {
           </Table>
 
           {/* Failure Reports */}
-          <Card className={failedCases.length > 0 ? "border-[var(--danger)]/30" : ""}>
+          <Card className={failedCases.length > 0 ? "border-[var(--danger)]/25" : ""}>
             <CardHeader>
               <div className="flex items-center gap-2">
                 {failedCases.length > 0 ? (
@@ -587,10 +585,14 @@ export default function BenchmarksPage() {
                   fc.failures.map((f, idx) => (
                     <div
                       key={`${fc.query_id}-${idx}`}
-                      className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--danger-muted)] px-3 py-2 text-xs"
+                      className="flex flex-wrap items-baseline gap-2 rounded-lg bg-[var(--danger-muted)] px-3 py-2 text-xs"
                     >
-                      <Badge variant="danger">{fc.query_id}</Badge>
-                      <Badge variant="outline">{f.stage}</Badge>
+                      <span className="font-mono text-[11px] font-medium text-[var(--danger)]">
+                        {fc.query_id}
+                      </span>
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                      <span className="text-[var(--text-secondary)]">{f.stage}</span>
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                       <code className="font-mono text-[11px] text-[var(--danger)]">
                         {f.error_code}
                       </code>
@@ -604,9 +606,9 @@ export default function BenchmarksPage() {
         </section>
       )}
 
-      {/* Historical Benchmark Comparisons */}
+      {/* Historical Benchmark Runs */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
           Historical Benchmark Runs ({runs.length})
         </h3>
         {runs.length === 0 ? (
@@ -620,9 +622,9 @@ export default function BenchmarksPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Run Name</TableHead>
-                <TableHead>Cases</TableHead>
-                <TableHead>P@5</TableHead>
-                <TableHead>Reduction</TableHead>
+                <TableHead className="text-right">Cases</TableHead>
+                <TableHead className="text-right">P@5</TableHead>
+                <TableHead className="text-right">Reduction</TableHead>
                 <TableHead>Recorded</TableHead>
                 <TableHead className="text-right">Action</TableHead>
               </TableRow>
@@ -633,14 +635,16 @@ export default function BenchmarksPage() {
                   <TableCell className="font-medium text-[var(--text-primary)]">
                     {r.benchmark_name}
                   </TableCell>
-                  <TableCell className="font-mono">{r.total_results}</TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                    {r.total_results}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
                     {pct(r.metrics.automatic?.mean_precision_at_5)}
                   </TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
                     {pctRaw(r.metrics.automatic?.mean_content_reduction_pct)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono">
+                  <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums">
                     {formatTimestamp(r.created_at)}
                   </TableCell>
                   <TableCell className="text-right">
@@ -657,7 +661,7 @@ export default function BenchmarksPage() {
 
       {/* Reproducible 20-Query Dataset Catalog */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
           Reproducible Dataset Catalog ({dataset?.total_queries ?? 0} Queries)
         </h3>
         {loadingDataset ? (
@@ -670,28 +674,32 @@ export default function BenchmarksPage() {
                 <TableHead>Query &amp; Expected Section</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Freshness</TableHead>
-                <TableHead>Expected Slice</TableHead>
+                <TableHead>Slice Type</TableHead>
                 <TableHead>Ground Truth Sources</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {dataset.queries.map((q) => (
                 <TableRow key={q.id}>
-                  <TableCell className="font-mono text-[var(--accent)]">{q.id}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs text-[var(--accent)]">
+                    {q.id}
+                  </TableCell>
                   <TableCell className="max-w-sm">
                     <p className="font-medium text-[var(--text-primary)]">{q.query}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                       Target: {q.expected_relevant_section}
                     </p>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{q.role}</Badge>
+                  <TableCell className="whitespace-nowrap text-xs text-[var(--text-secondary)]">
+                    {q.role}
                   </TableCell>
-                  <TableCell className="font-mono">{q.freshness}</TableCell>
-                  <TableCell>
-                    <Badge variant="accent">{q.expected_slice_type ?? "any"}</Badge>
+                  <TableCell className="whitespace-nowrap font-mono text-xs tabular-nums">
+                    {q.freshness}
                   </TableCell>
-                  <TableCell className="max-w-xs font-mono text-[10px] text-[var(--text-muted)]">
+                  <TableCell className="whitespace-nowrap font-mono text-xs text-[var(--accent)]">
+                    {q.expected_slice_type ?? "any"}
+                  </TableCell>
+                  <TableCell className="max-w-xs font-mono text-[11px] text-[var(--text-muted)]">
                     {q.expected_relevant_sources.join(", ")}
                   </TableCell>
                 </TableRow>
@@ -723,7 +731,7 @@ export default function BenchmarksPage() {
         }
       >
         <div className="space-y-4">
-          <p className="text-xs font-medium text-[var(--text-primary)]">{reviewCase?.query}</p>
+          <p className="text-[13px] font-medium text-[var(--text-primary)]">{reviewCase?.query}</p>
           <Select
             label="Relevance Label"
             value={judgeLabel}
